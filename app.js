@@ -238,7 +238,7 @@ async function renderContestants() {
     contestants.forEach(person => {
       const card = document.createElement('button'); card.type = 'button'; card.className = 'contestant-card';
       const url = photoURL(person.photo);
-      card.innerHTML = '<span class="contestant-card-photo"><img src="' + url + '" alt=""></span><span class="contestant-card-info"><strong>' + escapeHTML(person.name) + '</strong><small>' + escapeHTML(person.age) + ' YEARS OLD • ' + escapeHTML(person.height) + ' CM</small><small>' + escapeHTML(person.country || 'COUNTRY PENDING') + '</small><em>' + escapeHTML(person.occupation) + '</em></span>';
+      card.innerHTML = '<span class="contestant-card-photo"><img src="' + url + '" alt=""></span><span class="contestant-card-info"><strong>' + escapeHTML(person.name) + '</strong><small>' + escapeHTML(person.age) + ' YEARS OLD • ' + escapeHTML(person.height) + ' CM</small><small>' + escapeHTML((person.country || 'COUNTRY PENDING').toLocaleUpperCase()) + '</small><em>' + escapeHTML(person.occupation) + '</em></span>';
       card.addEventListener('click', () => openProfile(person.id));
       grid.appendChild(card);
     });
