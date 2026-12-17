@@ -5,3 +5,63 @@
 .season-switcher{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:30px;padding:5px 10px;color:var(--gold);font:600 9px Montserrat,sans-serif;letter-spacing:1px}
 .season-switcher select{background:transparent;color:var(--gold2);border:0;outline:0;font:600 10px Montserrat,sans-serif;max-width:112px}
 .season-switcher select option{background:#071426;color:#f5f1e8}
+
+
+/* Contestant registration and roster */
+.registration-layout{display:grid;grid-template-columns:minmax(220px, .78fr) minmax(0,1.4fr);gap:28px;align-items:start;background:linear-gradient(145deg,rgba(18,39,62,.95),rgba(9,26,45,.95));border:1px solid var(--line);border-radius:12px;padding:24px}
+.registration-photo-column{min-width:0}
+.photo-upload-card{display:flex;aspect-ratio:3/4;width:100%;max-height:520px;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;border:5px solid #c6a35d;outline:1px solid #f2d99a;outline-offset:-10px;border-radius:8px;background:linear-gradient(145deg,#172b43,#091626);box-shadow:0 0 0 2px rgba(214,182,109,.2),0 12px 30px #0005}
+.photo-upload-card img{width:100%;height:100%;object-fit:contain;background:#050b13}
+.photo-placeholder{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:20px;color:var(--gold2)}
+.photo-placeholder b{font-size:44px;font-weight:300;border:1px solid var(--gold);border-radius:50%;width:70px;height:70px;display:grid;place-items:center}
+.photo-placeholder strong{font:600 11px Montserrat,sans-serif;letter-spacing:1px}
+.photo-placeholder small,.photo-hint{font-size:10px;color:#aab6c4;text-align:center}
+.photo-hint{margin-top:14px;letter-spacing:1.5px;font-family:Montserrat,sans-serif}
+.registration-fields{display:flex;flex-direction:column;gap:10px}
+.field-label{display:block;color:var(--gold2);font:600 10px Montserrat,sans-serif;letter-spacing:1.2px;margin:7px 0}
+.field-label span{color:#e6a47c}
+.form-input{width:100%;border:1px solid rgba(214,182,109,.3);border-radius:6px;background:#071426;color:#f5f1e8;padding:13px 14px;font:500 14px Inter,sans-serif;outline:none}
+.form-input:focus{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(214,182,109,.12)}
+.form-input::placeholder{color:#728196}
+.name-input{text-transform:uppercase}
+.field-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.generated-preview{margin-top:10px;border:1px dashed rgba(214,182,109,.3);border-radius:7px;padding:15px;background:rgba(4,14,27,.45)}
+.generated-preview p{color:#9eacbc;font-size:12px;line-height:1.6;margin:8px 0 0}
+.register-submit{margin-top:12px;min-height:48px}
+.register-submit:disabled{opacity:.6;cursor:wait}
+.form-feedback{color:var(--gold2);font-size:12px;line-height:1.5}
+.roster-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;color:var(--gold2);font:600 10px Montserrat,sans-serif;letter-spacing:1.3px}
+.contestant-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.contestant-card{padding:0;overflow:hidden;text-align:left;cursor:pointer;color:var(--ink);border:1px solid var(--line);border-radius:9px;background:linear-gradient(145deg,#132941,#09182a);transition:transform .2s,border-color .2s}
+.contestant-card:hover{transform:translateY(-3px);border-color:var(--gold)}
+.contestant-card-photo{display:block;aspect-ratio:3/4;border:4px solid #c6a35d;outline:1px solid #f2d99a;outline-offset:-8px;background:#071426}
+.contestant-card-photo img{width:100%;height:100%;object-fit:contain}
+.contestant-card-info{display:flex;flex-direction:column;gap:7px;padding:12px}
+.contestant-card-info strong{font:600 12px Montserrat,sans-serif;line-height:1.4}
+.contestant-card-info small{font-size:9px;color:#aab6c4}
+.contestant-card-info em{font-size:11px;color:var(--gold2);font-style:normal}
+.empty-roster{text-align:center;padding:55px 20px;border:1px dashed var(--line);border-radius:10px;background:#0b1b2d}
+.empty-roster[hidden]{display:none}
+.empty-roster>span{font-size:42px;color:var(--gold)}
+.empty-roster h2{font:600 21px Cinzel,serif}
+.empty-roster p{color:var(--muted);font-size:12px;margin-bottom:22px}
+.profile-modal{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;padding:18px}
+.profile-modal.open{display:flex}
+.profile-modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(5px)}
+.profile-modal-card{position:relative;z-index:1;width:min(920px,100%);max-height:92vh;overflow:auto;background:#0a1a2c;border:1px solid var(--gold);border-radius:12px;padding:24px;box-shadow:0 25px 80px #000a}
+.modal-close{position:sticky;float:right;top:0;margin:-12px -10px 0 0;background:#152b43;border:1px solid var(--line);border-radius:50%;width:36px;height:36px;color:var(--gold2);font-size:24px;cursor:pointer;z-index:2}
+.profile-detail{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:24px;clear:both}
+.profile-detail-photo{width:100%;max-height:650px;object-fit:contain;background:#030a12;border:5px solid #c6a35d;outline:1px solid #f2d99a;outline-offset:-10px;border-radius:7px}
+.profile-detail-info h2{font:600 clamp(22px,4vw,34px) Cinzel,serif;margin:12px 0}
+.profile-meta{font:600 10px Montserrat,sans-serif;color:var(--gold2);letter-spacing:1px}
+.profile-detail-section{border-top:1px solid var(--line);padding:12px 0}
+.profile-detail-section>span{font:600 9px Montserrat,sans-serif;color:var(--gold);letter-spacing:1.5px}
+.profile-detail-section b,.profile-detail-section p,.profile-detail-section li{font-size:13px;line-height:1.65;color:#d7dce4}
+.profile-detail-section ul{padding-left:18px}
+.profile-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.danger-button{border:1px solid #b85d5d;color:#f0b1b1;background:transparent;border-radius:5px;padding:12px 16px;font:700 10px Montserrat,sans-serif;letter-spacing:1px;cursor:pointer}
+.edit-profile-form{display:flex;flex-direction:column;gap:8px;clear:both}
+.edit-profile-form textarea{min-height:76px;resize:vertical}
+.edit-photo-preview{width:130px;height:170px;object-fit:contain;border:4px solid #c6a35d;background:#030a12}
+@media(max-width:900px){.contestant-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.registration-layout{grid-template-columns:1fr;padding:15px}.registration-photo-column{max-width:330px;width:100%;margin:auto}.contestant-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.profile-detail{grid-template-columns:1fr}.profile-detail-photo{max-height:420px}.profile-modal-card{padding:17px}.roster-toolbar{align-items:flex-start;flex-direction:column}}
