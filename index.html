@@ -91,6 +91,37 @@
           <button class="quick-card" data-page="Finals Night"><b>♛</b><span>Grand Finals Night</span><small>Manage the final events</small></button>
         </div>
       </section>
+
+      <section class="page" id="page-Registration">
+        <div class="page-heading"><div class="eyebrow"><span data-season-label>SEASON 1</span> • CONTESTANT ENTRY</div><h1>Contestant Registration</h1><p>Enter the contestant's basic information. Additional profile details are generated automatically.</p></div>
+        <form id="registrationForm" class="registration-layout">
+          <div class="registration-photo-column">
+            <label class="photo-upload-card" for="contestantPhoto">
+              <img id="photoPreview" alt="Contestant photo preview" hidden>
+              <span id="photoPlaceholder" class="photo-placeholder"><b>＋</b><strong>UPLOAD CONTESTANT PHOTO</strong><small>Original image quality will be preserved</small></span>
+            </label>
+            <input id="contestantPhoto" type="file" accept="image/*" hidden required>
+            <div class="photo-hint">ROYAL GOLD FRAME • PORTRAIT PHOTO</div>
+          </div>
+          <div class="registration-fields">
+            <label class="field-label" for="contestantName">FULL NAME <span>*</span></label>
+            <input class="form-input name-input" id="contestantName" type="text" placeholder="ENTER CONTESTANT NAME" autocomplete="off" required>
+            <div class="field-pair">
+              <div><label class="field-label" for="contestantAge">AGE <span>*</span></label><input class="form-input" id="contestantAge" type="number" min="18" max="99" placeholder="Age" required></div>
+              <div><label class="field-label" for="contestantHeight">HEIGHT (CM) <span>*</span></label><input class="form-input" id="contestantHeight" type="number" min="130" max="230" placeholder="e.g. 183" required></div>
+            </div>
+            <div class="generated-preview" id="generatedPreview"><div class="eyebrow">AUTO-GENERATED PROFILE</div><p>Occupation, mantra, achievements, and hobbies will be randomly assigned when you register.</p></div>
+            <button class="gold-button register-submit" id="registerSubmit" type="submit">SAVE CONTESTANT &amp; REGISTER NEXT</button>
+            <p class="form-feedback" id="registrationFeedback" role="status"></p>
+          </div>
+        </form>
+      </section>
+      <section class="page" id="page-Contestants">
+        <div class="page-heading"><div class="eyebrow"><span data-season-label>SEASON 1</span> • OFFICIAL ROSTER</div><h1>Contestants</h1><p>Browse, open, edit, or remove registered contestant profiles.</p></div>
+        <div class="roster-toolbar"><span id="rosterCount">0 CONTESTANTS REGISTERED</span><button class="outline-button" data-page="Registration">＋ REGISTER CONTESTANT</button></div>
+        <div class="contestant-grid" id="contestantGrid"></div>
+        <div class="empty-roster" id="emptyRoster"><span>♛</span><h2>No contestants registered yet</h2><p>Your registered contestants will appear here automatically.</p><button class="gold-button" data-page="Registration">REGISTER FIRST CONTESTANT</button></div>
+      </section>
       <section class="page" id="page-placeholder">
         <div class="page-heading"><div class="eyebrow"><span data-season-label>SEASON 1</span> WORKSPACE</div><h1 id="sectionTitle">Workspace</h1><p id="sectionDescription">This section is part of the new UMW foundation.</p></div>
         <div class="workspace-panel">
@@ -102,6 +133,14 @@
       </section>
       <footer class="footer">ULTIMATE MAN OF THE WORLD <span>•</span> <span data-season-label>SEASON 1</span></footer>
     </main>
+  </div>
+
+  <div class="profile-modal" id="profileModal" aria-hidden="true">
+    <div class="profile-modal-backdrop" data-close-profile></div>
+    <div class="profile-modal-card" role="dialog" aria-modal="true" aria-labelledby="profileModalName">
+      <button class="modal-close" type="button" data-close-profile aria-label="Close">×</button>
+      <div id="profileModalContent"></div>
+    </div>
   </div>
   <script src="./app.js"></script>
 </body>
