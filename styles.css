@@ -65,3 +65,12 @@
 .edit-photo-preview{width:130px;height:170px;object-fit:contain;border:4px solid #c6a35d;background:#030a12}
 @media(max-width:900px){.contestant-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.registration-layout{grid-template-columns:1fr;padding:15px}.registration-photo-column{max-width:330px;width:100%;margin:auto}.contestant-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.profile-detail{grid-template-columns:1fr}.profile-detail-photo{max-height:420px}.profile-modal-card{padding:17px}.roster-toolbar{align-items:flex-start;flex-direction:column}}
+
+
+/* Contestants gallery: precise 2:3 portraits, five cards per desktop row */
+.contestant-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.contestant-card-photo{aspect-ratio:2/3}
+.contestant-card-photo img{object-fit:contain}
+@media(max-width:1050px){.contestant-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:800px){.contestant-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.contestant-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
