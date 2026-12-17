@@ -193,6 +193,8 @@ document.getElementById('registrationForm').addEventListener('submit', async eve
   const height = Number(document.getElementById('contestantHeight').value);
   if (!selectedPhoto) { alert('Please upload the contestant photo.'); return; }
   if (age < 18 || age > 99 || height < 130 || height > 230) { alert('Please check the age and height values.'); return; }
+  const existingContestants = await getContestants();
+  if (existingContestants.length >= 110) { alert('This season has reached the maximum of 110 contestants.'); return; }
   const button = document.getElementById('registerSubmit'); button.disabled = true; button.textContent = 'SAVING CONTESTANT…';
   try {
     const profile = generateProfile();
