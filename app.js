@@ -6,6 +6,20 @@ const title = document.getElementById('sectionTitle');
 const description = document.getElementById('sectionDescription');
 const panelTitle = document.getElementById('panelTitle');
 const panelText = document.getElementById('panelText');
+const SEASON_KEY = 'umow_current_season';
+function getCurrentSeason(){
+  const saved = Number.parseInt(localStorage.getItem(SEASON_KEY) || '1', 10);
+  return Number.isFinite(saved) && saved > 0 ? saved : 1;
+}
+function renderSeason(){
+  const season = getCurrentSeason();
+  document.querySelectorAll('[data-season-label]').forEach(node => {
+    node.textContent = 'SEASON ' + season;
+  });
+  const seasonNumber = document.getElementById('seasonNumber');
+  if(seasonNumber) seasonNumber.textContent = String(season).padStart(2, '0');
+}
+renderSeason();
 const descriptions = {
   'Registration':'Create and manage contestant profiles for the current season.',
   'Contestants':'Browse, edit and organize the official contestant roster.',
@@ -44,6 +58,29 @@ function showPage(pageName){
     description.textContent = descriptions[pageName] || 'Manage this section of Ultimate Man of the World.';
     panelTitle.textContent = pageName + ' workspace';
     panelText.textContent = (descriptions[pageName] || 'This module is part of the UMW season workspace.') + ' The navigation is active; detailed tools will be added module by module.';
+    if(pageName === 'Start New Season'){
+      panelText.textContent = 'Current season: Season ' + getCurrentSeason() + '. Starting a new season will advance the season label throughout the website. Full season rollover and archive handling will be built as a separate workflow.';
+      let action = document.getElementById('startSeasonAction');
+      if(!action){
+        action = document.createElement('button');
+        action.id = 'startSeasonAction';
+        action.className = 'gold-button';
+        action.textContent = 'START NEXT SEASON';
+        action.addEventListener('click', () => {
+          const next = getCurrentSeason() + 1;
+          if(window.confirm('Start Season ' + next + '? This updates the current season label.')){
+            localStorage.setItem(SEASON_KEY, String(next));
+            renderSeason();
+            showPage('Start New Season');
+          }
+        });
+        document.querySelector('.workspace-panel').appendChild(action);
+      }
+      action.hidden = false;
+    } else {
+      const action = document.getElementById('startSeasonAction');
+      if(action) action.hidden = true;
+    }
   }
   navButtons.forEach(button => button.classList.toggle('active', button.dataset.page === pageName));
   sidebar.classList.remove('open');
