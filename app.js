@@ -65,7 +65,7 @@ async function getContestants() {
     person.updatedAt = Date.now();
     await saveContestant(person);
   }
-  return all.sort((a,b) => a.createdAt - b.createdAt);
+  return all.sort((a,b) => String(a.country || '').localeCompare(String(b.country || ''), undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name));
 }
 async function saveContestant(record) { return dbRequest('readwrite', store => store.put(record)); }
 async function deleteContestant(id) { return dbRequest('readwrite', store => store.delete(id)); }
