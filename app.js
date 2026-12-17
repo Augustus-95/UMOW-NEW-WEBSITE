@@ -13,6 +13,19 @@ function getCurrentSeason(){
 }
 function renderSeason(){
   const season = getCurrentSeason();
+  const selector = document.getElementById('seasonSelector');
+  if(selector){
+    const previous = selector.value;
+    selector.innerHTML = '';
+    for(let i=1;i<=season;i++){
+      const option = document.createElement('option');
+      option.value = String(i);
+      option.textContent = 'SEASON ' + i;
+      selector.appendChild(option);
+    }
+    selector.value = String(Math.min(Number(previous)||season, season));
+    if(!previous) selector.value = String(season);
+  }
   document.querySelectorAll('[data-season-label]').forEach(node => {
     node.textContent = 'SEASON ' + season;
   });
@@ -20,6 +33,17 @@ function renderSeason(){
   if(seasonNumber) seasonNumber.textContent = String(season).padStart(2, '0');
 }
 renderSeason();
+document.getElementById('seasonSelector')?.addEventListener('change', event => {
+  const selected = Number.parseInt(event.target.value, 10);
+  if(Number.isFinite(selected) && selected > 0 && selected <= getCurrentSeason()){
+    localStorage.setItem(SEASON_KEY, String(selected));
+    renderSeason();
+    const active = document.querySelector('.page.active');
+    if(active && active.id === 'page-placeholder' && title.textContent === 'Start New Season'){
+      showPage('Start New Season');
+    }
+  }
+});
 const descriptions = {
   'Registration':'Create and manage contestant profiles for the current season.',
   'Contestants':'Browse, edit and organize the official contestant roster.',
