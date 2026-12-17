@@ -83,3 +83,12 @@
   .registration-photo-column{width:min(100%,340px);margin:0 auto}
   .registration-fields{width:100%}
 }
+
+
+/* Consistent 2:3 portrait frame with automatic cover fitting */
+.photo-upload-card{aspect-ratio:2/3;max-height:510px;width:min(100%,340px)}
+.photo-upload-card img{width:100%;height:100%;object-fit:cover;object-position:center}
+.contestant-card-photo{aspect-ratio:2/3}
+.contestant-card-photo img{width:100%;height:100%;object-fit:cover;object-position:center}
+.profile-detail-photo{width:100%;aspect-ratio:2/3;max-height:650px;object-fit:cover;object-position:center}
+.edit-photo-preview{aspect-ratio:2/3;object-fit:cover;object-position:center}
