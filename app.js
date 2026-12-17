@@ -52,9 +52,20 @@ async function dbRequest(mode, operation) {
     tx.onabort = () => { db.close(); reject(tx.error); };
   });
 }
+const countryPool = ["Albania","Algeria","Andorra","Angola","Argentina","Australia","Austria","Bahamas","Barbados","Belarus","Belgium","Bolivia","Bosnia and Herzegovina","Brazil","Bulgaria","Cambodia","Cameroon","Canada","Cape Verde","Chile","China","Colombia","Costa Rica","Croatia","Cuba","Czechia (Czech Republic)","Denmark","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Estonia","Ethiopia","Fiji","Finland","France","Germany","Ghana","Greece","Guatemala","Honduras","Hungary","Iceland","India","Indonesia","Iran","Ireland","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kuwait","Latvia","Liechtenstein","Lithuania","Luxembourg","Malaysia","Malta","Mexico","Moldova","Monaco","Mongolia","Montenegro","Morocco","Nepal","Netherlands","New Zealand","Nicaragua","Nigeria","North Macedonia","Norway","Pakistan","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Samoa","Saudi Arabia","Senegal","Serbia","Slovakia","Slovenia","South Africa","South Korea","South Sudan","Spain","Sweden","Switzerland","Taiwan","Thailand","Tonga","Tunisia","Türkiye","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","Venezuela","Vietnam"];
 async function getContestants() {
-  const all = await dbRequest('readonly', store => store.index('season').getAll(getActiveSeason()));
-  return (all || []).sort((a,b) => a.createdAt - b.createdAt);
+  const all = (await dbRequest('readonly', store => store.index('season').getAll(getActiveSeason()))) || [];
+  const assigned = new Set(all.map(person => person.country).filter(Boolean));
+  const available = countryPool.filter(country => !assigned.has(country)).sort(() => Math.random() - 0.5);
+  const missing = all.filter(person => !person.country);
+  for (const person of missing) {
+    const country = available.shift();
+    if (!country) break;
+    person.country = country;
+    person.updatedAt = Date.now();
+    await saveContestant(person);
+  }
+  return all.sort((a,b) => a.createdAt - b.createdAt);
 }
 async function saveContestant(record) { return dbRequest('readwrite', store => store.put(record)); }
 async function deleteContestant(id) { return dbRequest('readwrite', store => store.delete(id)); }
@@ -198,7 +209,11 @@ document.getElementById('registrationForm').addEventListener('submit', async eve
   const button = document.getElementById('registerSubmit'); button.disabled = true; button.textContent = 'SAVING CONTESTANT…';
   try {
     const profile = generateProfile();
-    const record = { id: 's' + getActiveSeason() + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,8), season: getActiveSeason(), name, age, height, photo: selectedPhoto, photoType: selectedPhoto.type, photoName: selectedPhoto.name, ...profile, createdAt: Date.now(), updatedAt: Date.now() };
+    const assignedCountries = new Set(existingContestants.map(person => person.country).filter(Boolean));
+    const availableCountries = countryPool.filter(country => !assignedCountries.has(country));
+    if (!availableCountries.length) { alert('All 110 countries are already assigned in this season.'); return; }
+    const country = pick(availableCountries);
+    const record = { id: 's' + getActiveSeason() + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,8), season: getActiveSeason(), name, age, height, country, photo: selectedPhoto, photoType: selectedPhoto.type, photoName: selectedPhoto.name, ...profile, createdAt: Date.now(), updatedAt: Date.now() };
     await saveContestant(record);
     document.getElementById('registrationFeedback').textContent = name + ' successfully registered. You can enter the next contestant.';
     resetRegistrationForm();
@@ -223,7 +238,7 @@ async function renderContestants() {
     contestants.forEach(person => {
       const card = document.createElement('button'); card.type = 'button'; card.className = 'contestant-card';
       const url = photoURL(person.photo);
-      card.innerHTML = '<span class="contestant-card-photo"><img src="' + url + '" alt=""></span><span class="contestant-card-info"><strong>' + escapeHTML(person.name) + '</strong><small>' + escapeHTML(person.age) + ' YEARS OLD • ' + escapeHTML(person.height) + ' CM</small><em>' + escapeHTML(person.occupation) + '</em></span>';
+      card.innerHTML = '<span class="contestant-card-photo"><img src="' + url + '" alt=""></span><span class="contestant-card-info"><strong>' + escapeHTML(person.name) + '</strong><small>' + escapeHTML(person.age) + ' YEARS OLD • ' + escapeHTML(person.height) + ' CM</small><small>' + escapeHTML(person.country || 'COUNTRY PENDING') + '</small><em>' + escapeHTML(person.occupation) + '</em></span>';
       card.addEventListener('click', () => openProfile(person.id));
       grid.appendChild(card);
     });
@@ -233,7 +248,7 @@ async function openProfile(id) {
   const people = await getContestants(), person = people.find(item => item.id === id);
   if (!person) return;
   const url = photoURL(person.photo);
-  document.getElementById('profileModalContent').innerHTML = '<div class="profile-detail"><img class="profile-detail-photo" src="' + url + '" alt=""><div class="profile-detail-info"><div class="eyebrow">OFFICIAL CONTESTANT • SEASON ' + person.season + '</div><h2 id="profileModalName">' + escapeHTML(person.name) + '</h2><p class="profile-meta">' + escapeHTML(person.age) + ' YEARS OLD &nbsp;•&nbsp; ' + escapeHTML(person.height) + ' CM</p><div class="profile-detail-section"><span>OCCUPATION</span><b>' + escapeHTML(person.occupation) + '</b></div><div class="profile-detail-section"><span>MANTRA IN LIFE</span><p>“' + escapeHTML(person.mantra) + '”</p></div><div class="profile-detail-section"><span>ACHIEVEMENTS</span><ul>' + person.achievements.map(item => '<li>' + escapeHTML(item) + '</li>').join('') + '</ul></div><div class="profile-detail-section"><span>HOBBIES</span><p>' + person.hobbies.map(escapeHTML).join(' • ') + '</p></div><div class="profile-actions"><button class="gold-button" id="editProfileButton">EDIT PROFILE</button><button class="danger-button" id="deleteProfileButton">DELETE CONTESTANT</button></div></div></div>';
+  document.getElementById('profileModalContent').innerHTML = '<div class="profile-detail"><img class="profile-detail-photo" src="' + url + '" alt=""><div class="profile-detail-info"><div class="eyebrow">OFFICIAL CONTESTANT • SEASON ' + person.season + '</div><h2 id="profileModalName">' + escapeHTML(person.name) + '</h2><p class="profile-meta">' + escapeHTML(person.age) + ' YEARS OLD &nbsp;•&nbsp; ' + escapeHTML(person.height) + ' CM &nbsp;•&nbsp; ' + escapeHTML(person.country || 'COUNTRY PENDING') + '</p><div class="profile-detail-section"><span>OCCUPATION</span><b>' + escapeHTML(person.occupation) + '</b></div><div class="profile-detail-section"><span>MANTRA IN LIFE</span><p>“' + escapeHTML(person.mantra) + '”</p></div><div class="profile-detail-section"><span>ACHIEVEMENTS</span><ul>' + person.achievements.map(item => '<li>' + escapeHTML(item) + '</li>').join('') + '</ul></div><div class="profile-detail-section"><span>HOBBIES</span><p>' + person.hobbies.map(escapeHTML).join(' • ') + '</p></div><div class="profile-actions"><button class="gold-button" id="editProfileButton">EDIT PROFILE</button><button class="danger-button" id="deleteProfileButton">DELETE CONTESTANT</button></div></div></div>';
   document.getElementById('profileModal').classList.add('open');
   document.getElementById('profileModal').setAttribute('aria-hidden','false');
   document.getElementById('editProfileButton').addEventListener('click', () => editProfile(person.id));
