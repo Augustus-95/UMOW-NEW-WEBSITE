@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071426">
+  <title>ULTIMATE MAN OF THE WORLD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Montserrat:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" data-page="Home" aria-label="UMOW home">
+        <span class="crown">♛</span>
+        <span class="brand-name">ULTIMATE MAN<br>OF THE WORLD</span>
+        <span class="brand-season">SEASON MANAGEMENT</span>
+      </a>
+      <nav class="navigation" aria-label="Main navigation">
+        <button class="nav-item active" data-page="Home">⌂ <span>Home</span></button>
+        <button class="nav-item" data-page="Registration">＋ <span>Registration</span></button>
+        <button class="nav-item" data-page="Contestants">♙ <span>Contestants</span></button>
+        <button class="nav-item" data-page="Preliminary Challenges">◇ <span>Preliminary Challenges</span></button>
+        <button class="nav-item" data-page="Scoreboard">▤ <span>Scoreboard</span></button>
+        <button class="nav-item" data-page="Public Voting">♡ <span>Public Voting</span></button>
+        <div class="nav-caption">RECOGNITION</div>
+        <button class="nav-item" data-page="Awards Gallery">✧ <span>Awards Gallery</span></button>
+        <div class="nav-caption">GRAND FINALS</div>
+        <button class="nav-item" data-page="Finals Night">♛ <span>Finals Night</span></button>
+        <button class="nav-item subnav" data-page="Awarding Ceremony">Awarding Ceremony</button>
+        <button class="nav-item subnav" data-page="Minor Awards Announcement">Minor Awards</button>
+        <button class="nav-item subnav" data-page="Major Awards Announcement">Major Awards</button>
+        <button class="nav-item subnav" data-page="Top 35 / 36 Announcement">Top 35 / 36</button>
+        <button class="nav-item subnav" data-page="People's Choice Announcement">People's Choice</button>
+        <button class="nav-item subnav" data-page="Swimwear Studio">Swimwear Studio</button>
+        <button class="nav-item subnav" data-page="Swimwear Scoreboard">Swimwear Scoreboard</button>
+        <button class="nav-item subnav" data-page="Top 15 Announcement">Top 15</button>
+        <button class="nav-item subnav" data-page="Formal Wear Studio">Formal Wear Studio</button>
+        <button class="nav-item subnav" data-page="Formal Wear Scoreboard">Formal Wear Scoreboard</button>
+        <button class="nav-item subnav" data-page="Top 7 Announcement">Top 7</button>
+        <button class="nav-item subnav" data-page="Q and A">Q and A</button>
+        <button class="nav-item subnav" data-page="Q and A Scoreboard">Q and A Scoreboard</button>
+        <button class="nav-item subnav" data-page="Placement Results">Placement Results</button>
+        <button class="nav-item subnav" data-page="Finals Scoreboard">Finals Scoreboard</button>
+        <div class="nav-caption">ARCHIVES</div>
+        <button class="nav-item" data-page="Finalists Gallery">▧ <span>Finalists Gallery</span></button>
+        <button class="nav-item" data-page="King's Gallery">♛ <span>King's Gallery</span></button>
+        <button class="nav-item" data-page="Hall of Fame">🏆 <span>Hall of Fame</span></button>
+        <button class="nav-item" data-page="Season's Archive">▣ <span>Season's Archive</span></button>
+        <button class="nav-item" data-page="Start New Season">＋ <span>Start New Season</span></button>
+      </nav>
+      <div class="sidebar-foot">MIDNIGHT NAVY • GOLD EDITION</div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+        <div class="topbar-title">ULTIMATE MAN OF THE WORLD</div>
+        <div class="season-chip">SEASON 1</div>
+      </header>
+      <section class="page active" id="page-Home">
+        <div class="hero">
+          <div class="hero-shade"></div>
+          <div class="hero-copy">
+            <div class="eyebrow">THE WORLD'S PREMIER MALE PAGEANT</div>
+            <h1>ULTIMATE MAN<br><em>OF THE WORLD</em></h1>
+            <p>Celebrating excellence, character, culture and global brotherhood.</p>
+            <div class="hero-actions">
+              <button class="gold-button" data-page="Registration">REGISTER CONTESTANT</button>
+              <button class="outline-button" data-page="Contestants">EXPLORE CONTESTANTS</button>
+            </div>
+          </div>
+          <div class="hero-mark">♛</div>
+        </div>
+        <div class="welcome-row">
+          <div><div class="eyebrow">SEASON CONTROL CENTER</div><h2>Welcome, Director</h2><p>Your international pageant workspace is ready.</p></div>
+          <span class="status-pill">● FOUNDATION ONLINE</span>
+        </div>
+        <div class="stat-grid">
+          <article class="stat-card"><span>REGISTERED CONTESTANTS</span><strong id="contestantCount">0</strong><small>Maximum capacity: 110</small></article>
+          <article class="stat-card"><span>PRELIMINARY CHALLENGES</span><strong>15</strong><small>15 judging panels</small></article>
+          <article class="stat-card"><span>FINALS WEIGHTING</span><strong>30 / 30 / 40</strong><small>Swimwear • Formal • Q&amp;A</small></article>
+          <article class="stat-card"><span>SEASON</span><strong>01</strong><small>Midnight Navy &amp; Gold</small></article>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">QUICK ACCESS</div><h2>Director's Workspace</h2></div></div>
+        <div class="quick-grid">
+          <button class="quick-card" data-page="Registration"><b>＋</b><span>Register Contestant</span><small>Add a new contestant profile</small></button>
+          <button class="quick-card" data-page="Preliminary Challenges"><b>◇</b><span>Preliminary Challenges</span><small>Manage the 15 challenges</small></button>
+          <button class="quick-card" data-page="Scoreboard"><b>▤</b><span>Scoreboard</span><small>Review competition standings</small></button>
+          <button class="quick-card" data-page="Finals Night"><b>♛</b><span>Grand Finals Night</span><small>Manage the final events</small></button>
+        </div>
+      </section>
+      <section class="page" id="page-placeholder">
+        <div class="page-heading"><div class="eyebrow">SEASON 1 WORKSPACE</div><h1 id="sectionTitle">Workspace</h1><p id="sectionDescription">This section is part of the new UMW foundation.</p></div>
+        <div class="workspace-panel">
+          <div class="panel-symbol">♛</div>
+          <h2 id="panelTitle">Your workspace is ready to build</h2>
+          <p id="panelText">The navigation is active. This module will be developed in the next build phase.</p>
+          <div class="module-note">NEW WEBSITE FOUNDATION • MIDNIGHT NAVY &amp; GOLD</div>
+        </div>
+      </section>
+      <footer class="footer">ULTIMATE MAN OF THE WORLD <span>•</span> SEASON 1</footer>
+    </main>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
