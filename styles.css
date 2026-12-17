@@ -92,3 +92,28 @@
 .contestant-card-photo img{width:100%;height:100%;object-fit:cover;object-position:center}
 .profile-detail-photo{width:100%;aspect-ratio:2/3;max-height:650px;object-fit:cover;object-position:center}
 .edit-photo-preview{aspect-ratio:2/3;object-fit:cover;object-position:center}
+
+
+/* Lock every contestant portrait to identical 2:3 frame geometry */
+.contestant-grid{align-items:start}
+.contestant-card{align-self:start;min-width:0}
+.contestant-card-photo{
+  display:block;
+  position:relative;
+  width:100%;
+  height:auto;
+  aspect-ratio:2 / 3;
+  box-sizing:border-box;
+  overflow:hidden;
+  padding:0;
+  border:4px solid #c6a35d;
+}
+.contestant-card-photo img{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+}
