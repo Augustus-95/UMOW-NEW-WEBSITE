@@ -57,7 +57,7 @@
       <header class="topbar">
         <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
         <div class="topbar-title">ULTIMATE MAN OF THE WORLD</div>
-        <div class="season-chip">SEASON 1</div>
+        <div class="season-chip" data-season-label>SEASON 1</div>
       </header>
       <section class="page active" id="page-Home">
         <div class="hero">
@@ -81,7 +81,7 @@
           <article class="stat-card"><span>REGISTERED CONTESTANTS</span><strong id="contestantCount">0</strong><small>Maximum capacity: 110</small></article>
           <article class="stat-card"><span>PRELIMINARY CHALLENGES</span><strong>15</strong><small>15 judging panels</small></article>
           <article class="stat-card"><span>FINALS WEIGHTING</span><strong>30 / 30 / 40</strong><small>Swimwear • Formal • Q&amp;A</small></article>
-          <article class="stat-card"><span>SEASON</span><strong>01</strong><small>Midnight Navy &amp; Gold</small></article>
+          <article class="stat-card"><span>SEASON</span><strong id="seasonNumber">01</strong><small>Current season</small></article>
         </div>
         <div class="section-heading"><div><div class="eyebrow">QUICK ACCESS</div><h2>Director's Workspace</h2></div></div>
         <div class="quick-grid">
@@ -92,7 +92,7 @@
         </div>
       </section>
       <section class="page" id="page-placeholder">
-        <div class="page-heading"><div class="eyebrow">SEASON 1 WORKSPACE</div><h1 id="sectionTitle">Workspace</h1><p id="sectionDescription">This section is part of the new UMW foundation.</p></div>
+        <div class="page-heading"><div class="eyebrow"><span data-season-label>SEASON 1</span> WORKSPACE</div><h1 id="sectionTitle">Workspace</h1><p id="sectionDescription">This section is part of the new UMW foundation.</p></div>
         <div class="workspace-panel">
           <div class="panel-symbol">♛</div>
           <h2 id="panelTitle">Your workspace is ready to build</h2>
@@ -100,7 +100,7 @@
           <div class="module-note">NEW WEBSITE FOUNDATION • MIDNIGHT NAVY &amp; GOLD</div>
         </div>
       </section>
-      <footer class="footer">ULTIMATE MAN OF THE WORLD <span>•</span> SEASON 1</footer>
+      <footer class="footer">ULTIMATE MAN OF THE WORLD <span>•</span> <span data-season-label>SEASON 1</span></footer>
     </main>
   </div>
   <script src="./app.js"></script>
