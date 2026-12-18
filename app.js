@@ -625,7 +625,7 @@ async function renderPlacementResults(){
  if(!qaState.completed||rows.length!==7){host.innerHTML='<div class="reveal-gate"><h2>Final results are not ready</h2><p>All seven Q&amp;A scores and all three stage averages are required before placements can be announced.</p><button class="gold-button" id="openQnaFinalScores">OPEN Q&amp;A</button></div>';document.getElementById('openQnaFinalScores').addEventListener('click',()=>showPage('Q and A'));return;}
  const titles=[{rank:7,title:'2ND RUNNER-UP'},{rank:6,title:'1ST RUNNER-UP'},{rank:5,title:'MR. MANHUNT INTERNATIONAL'},{rank:4,title:'MR. GRAND INTERNATIONAL'},{rank:3,title:'MR. SUPRANATIONAL'},{rank:2,title:'MR. INTERNATIONAL'},{rank:1,title:'ULTIMATE MAN OF THE WORLD'}];
  const stateKey='final_placement_announcement_progress';let state=window.UMOWSeasonStore.get(stateKey,{started:false,index:0,revealed:false,complete:false});
- const order=titles.map(t=>rows[7-t.rank].id);
+ const order=titles.map(t=>rows[t.rank-1].id);
  const winnerAt=index=>rows.find(r=>r.id===order[index]);
  const photoFor=async id=>{const p=await getFormalPhoto(id);return p?.dataUrl||'';};
  const restart=()=>{if(confirm('Restart only the final placement reveal? All saved competition scores and results will remain unchanged.')){window.UMOWSeasonStore.set(stateKey,{started:true,index:0,revealed:false,complete:false,orderIds:order});renderPlacementResults();}};
