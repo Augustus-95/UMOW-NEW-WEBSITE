@@ -440,9 +440,9 @@ async function renderSwimwearStudio(){
     const reader=new FileReader();reader.onload=async()=>{await saveSwimwearPhoto(current.id,String(reader.result));renderSwimwearStudio();};reader.readAsDataURL(file);
   });
   document.getElementById('nextSwimwearContestant').addEventListener('click',async()=>{
-    const feedback=document.getElementById('swimwearFeedback'),director=Number(document.getElementById('swimwearDirectorScore').value),photo=await getSwimwearPhoto(current.id);
+    const feedback=document.getElementById('swimwearFeedback'),scoreInput=document.getElementById('swimwearDirectorScore'),director=Number(scoreInput.value),photo=await getSwimwearPhoto(current.id);
     if(!photo){feedback.textContent='Please upload this contestant’s swimwear photo first.';return;}
-    if(!Number.isFinite(director)||director<0||director>100){feedback.textContent='Enter a valid Director score from 0 to 100.';return;}
+    if(!scoreInput.value.trim()||!Number.isFinite(director)||director<0||director>100){feedback.textContent='Enter a valid Director score from 0 to 100.';return;}
     if(saved[current.id]){feedback.textContent='This contestant already has a saved score. Existing scores are protected.';return;}
     const judges=Array.from({length:15},(_,i)=>swimwearJudgeScore(current.id,i));
     const allScores=[...judges,director],average=allScores.reduce((sum,value)=>sum+value,0)/16;
