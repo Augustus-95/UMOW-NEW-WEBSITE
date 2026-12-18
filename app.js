@@ -205,13 +205,33 @@ function calculateMinorAwards(people) {
   }
   return results;
 }
-async function renderAwardsGallery() {
+async function renderAwardsGallery(activeTab='Minor') {
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent='AWARDS GALLERY';
-  if(!allPreliminaryComplete()){host.innerHTML='<div class="reveal-gate"><span class="eyebrow">PRELIMINARY MINOR AWARDS</span><h2>30 Minor Awards</h2><p>Complete all 15 challenges before the preliminary awardees can be determined.</p><button class="gold-button" id="goToChallenges">OPEN PRELIMINARY CHALLENGES</button></div>';document.getElementById('goToChallenges').addEventListener('click',()=>showPage('Preliminary Challenges'));return;}
-  if(!window.UMOWSeasonStore.get('preliminary_awards_revealed',false)){host.innerHTML='<div class="reveal-gate"><span class="eyebrow">SEASON '+getActiveSeason()+' • AWARDEES LOCKED</span><h2>Preliminary Minor Awards</h2><p>All 30 awardees have been calculated. They remain hidden until you choose to reveal them.</p><button class="gold-button" id="revealPrelimAwards">REVEAL 30 MINOR AWARDS</button></div>';document.getElementById('revealPrelimAwards').addEventListener('click',()=>{window.UMOWSeasonStore.set('preliminary_awards_revealed',true);renderAwardsGallery();});return;}
-  const people=await getContestants(),awards=calculateMinorAwards(people);
-  host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • 30 PRELIMINARY MINOR AWARDS</div><h2>Preliminary Minor Awards</h2><div class="minor-award-grid">'+awards.map(award=>'<article class="minor-award-card"><span>'+escapeHTML(award.type==='JUDGE'?'JUDGE-SPONSORED AWARD':'CHALLENGE AWARD')+'</span><h3>'+escapeHTML(award.title)+'</h3>'+(award.challenge?'<small>'+escapeHTML(award.challenge)+'</small>':'')+'<div class="minor-award-winners">'+award.winners.map(person=>'<strong>'+escapeHTML(person.name)+'</strong><em>'+escapeHTML((person.country||'').toUpperCase())+'</em>').join('')+'</div><b class="award-average">'+award.average.toFixed(2)+' AVERAGE</b></article>').join('')+'</div></div>';
+  const tabs=['Minor','Major','Special'];
+  const tabMarkup='<div class="award-gallery-tabs" role="tablist">'+tabs.map(tab=>'<button class="award-gallery-tab '+(tab===activeTab?'active':'')+'" data-award-tab="'+tab+'" role="tab" aria-selected="'+(tab===activeTab?'true':'false')+'">'+tab+' Awards</button>').join('')+'</div>';
+  if(activeTab==='Minor'){
+    if(!allPreliminaryComplete()){
+      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><h2>Preliminary Minor Awards</h2><p>Complete all 15 challenges before the 30 preliminary awardees can be determined.</p><button class="gold-button" id="goToChallenges">OPEN PRELIMINARY CHALLENGES</button></div></div>';
+      bindAwardTabs();document.getElementById('goToChallenges').addEventListener('click',()=>showPage('Preliminary Challenges'));return;
+    }
+    if(!window.UMOWSeasonStore.get('preliminary_awards_revealed',false)){
+      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><span class="eyebrow">AWARDEES LOCKED</span><h2>Preliminary Minor Awards</h2><p>All 30 awardees have been calculated. Their names and portraits remain hidden until you choose to reveal them.</p><button class="gold-button" id="revealPrelimAwards">REVEAL 30 MINOR AWARDS</button></div></div>';
+      bindAwardTabs();document.getElementById('revealPrelimAwards').addEventListener('click',()=>{window.UMOWSeasonStore.set('preliminary_awards_revealed',true);renderAwardsGallery('Minor');});return;
+    }
+    const people=await getContestants(),awards=calculateMinorAwards(people);
+    host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<h2>Minor Awards Gallery</h2><p class="score-instructions">Preliminary challenge and judge-sponsored awardees.</p><div class="minor-award-grid">'+awards.map(award=>'<article class="minor-award-card"><span>'+escapeHTML(award.type==='JUDGE'?'JUDGE-SPONSORED AWARD':'CHALLENGE AWARD')+'</span><h3>'+escapeHTML(award.title)+'</h3>'+(award.challenge?'<small>'+escapeHTML(award.challenge)+'</small>':'')+'<div class="minor-award-winners">'+award.winners.map(person=>'<div class="awardee-profile"><div class="awardee-photo" data-awardee-photo="'+escapeHTML(person.id)+'"></div><strong>'+escapeHTML(person.name)+'</strong><em>'+escapeHTML((person.country||'').toUpperCase())+'</em></div>').join('')+'</div><b class="award-average">'+award.average.toFixed(2)+' AVERAGE</b></article>').join('')+'</div></div>';
+    bindAwardTabs();
+    for(const person of people){const node=host.querySelector('[data-awardee-photo="'+CSS.escape(person.id)+'"]');if(node&&person.photo){const img=document.createElement('img');img.alt=person.name;img.src=URL.createObjectURL(person.photo);node.appendChild(img);}}
+    return;
+  }
+  const key=activeTab.toLowerCase()+'_awards_gallery';
+  const entries=window.UMOWSeasonStore.get(key,[]);
+  host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<h2>'+activeTab+' Awards Gallery</h2><p class="score-instructions">This gallery is reserved for '+activeTab.toLowerCase()+' awardee portraits and award titles. The awardee cards will appear here as those awards are assigned.</p><div class="award-gallery-empty"><span>✧</span><strong>'+entries.length+' '+activeTab.toUpperCase()+' AWARDS ARCHIVED</strong><small>No '+activeTab.toLowerCase()+' awardees have been added to this gallery yet.</small></div></div>';
+  bindAwardTabs();
+}
+function bindAwardTabs(){
+  document.querySelectorAll('[data-award-tab]').forEach(button=>button.addEventListener('click',()=>renderAwardsGallery(button.dataset.awardTab)));
 }
 async function renderPublicVoting() {
   const host=document.querySelector('.workspace-panel'),runs=getPreliminaryRuns();
