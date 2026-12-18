@@ -307,3 +307,26 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 @media(max-width:560px){
   .award-recipient-copy h3,.major-award-copy h3{font-size:16px}
 }
+
+
+/* Waiting-room contestant names: wrap at spaces, not arbitrary letters */
+.top35-board-card span{
+  overflow-wrap:break-word;
+  word-break:normal;
+  hyphens:none;
+  letter-spacing:.25px;
+  line-height:1.25;
+  font-size:clamp(10px,1.05vw,13px);
+}
+.top35-board-card small{
+  overflow-wrap:break-word;
+  word-break:normal;
+  hyphens:none;
+  line-height:1.25;
+  letter-spacing:.65px;
+  font-size:clamp(8px,.8vw,10px);
+}
+@media(max-width:699px){
+  .top35-board-card span{font-size:11px}
+  .top35-board-card small{font-size:8px}
+}
