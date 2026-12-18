@@ -386,6 +386,12 @@ async function renderPublicVoting() {
   const people=await getContestants(),votes=getPublicVotes(),rows=people.map(person=>({person,votes:votes[person.id]||0})).sort((a,b)=>b.votes-a.votes);
   host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • '+Object.keys(runs).length+' VOTING ROUNDS</div><h2>Public Voting Results</h2><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>TOTAL VOTES</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(row.person.name)+'</td><td>'+escapeHTML((row.person.country||'').toUpperCase())+'</td><td>'+row.votes.toLocaleString()+'</td></tr>').join('')+'</tbody></table></div></div>';
 }
+function renderSwimwearIntroduction(){
+  const host=document.querySelector('.workspace-panel');
+  panelTitle.textContent='SWIMWEAR COMPETITION';
+  host.innerHTML='<div class="swimwear-intro"><div class="eyebrow">SEASON '+getActiveSeason()+' • GRAND FINALS</div><h2>THE SWIMWEAR COMPETITION</h2><p class="swimwear-intro-lead">Confidence. Individuality. International excellence.</p><div class="swimwear-banner-frame"><img src="./swimwear-intro-banner.jpg" alt="Ultimate Man of the World Swimwear Competition official introduction banner"></div><p class="swimwear-intro-copy">Celebrate the contestants as they take the stage in distinctive swimwear designs, individual style, and confident pageant presence.</p><button class="gold-button swimwear-enter" id="enterSwimwearCompetition">ENTER SWIMWEAR COMPETITION</button><p class="swimwear-intro-note">OFFICIAL INTRODUCTION • MIDNIGHT NAVY &amp; GOLD</p></div>';
+  document.getElementById('enterSwimwearCompetition').addEventListener('click',()=>showPage('Swimwear Studio'));
+}
 async function renderPeoplesChoiceAnnouncement(){
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent="PEOPLE'S CHOICE AWARD";
@@ -486,6 +492,7 @@ const descriptions = {
   'Major Awards Announcement':'Manage major award announcements and recipients.',
   'Top 35 / 36 Announcement':'Reveal the Top 35 qualifiers and eligible People’s Choice wildcard.',
   'People\'s Choice Announcement':'Present the People’s Choice award and wildcard result.',
+  'Swimwear Introduction':'Official opening presentation for the swimwear competition.',
   'Swimwear Studio':'Manage the swimwear competition gallery and contestants.',
   'Swimwear Scoreboard':'Review swimwear scores and rankings.',
   'Top 15 Announcement':'Reveal the fifteen swimwear finalists.',
@@ -524,6 +531,7 @@ function showPage(pageName) {
     else if (pageName === 'Top 35 / 36 Announcement') renderTop35Announcement();
     else if (pageName === 'Public Voting') renderPublicVoting();
     else if (pageName === 'People\'s Choice Announcement') renderPeoplesChoiceAnnouncement();
+    if (pageName === 'Swimwear Introduction') renderSwimwearIntroduction();
     if (pageName === 'Start New Season') {
       panelText.textContent = 'Latest season: Season ' + getCurrentSeason() + '. Starting the next season creates a separate workspace. Previous season records remain untouched.';
       let action = document.getElementById('startSeasonAction');
