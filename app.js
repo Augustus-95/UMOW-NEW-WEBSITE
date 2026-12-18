@@ -1054,9 +1054,9 @@ async function renderKingsGallery(){
 }
 
 async function renderCrownKingsGallery(){
- const host=document.querySelector('.workspace-panel');panelTitle.textContent='CROWN KINGS GALLERY';
+ const host=document.querySelector('.workspace-panel');panelTitle.textContent='CROWNED KINGS GALLERY';
  const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg).slice(0,7);
- if(rows.length!==7){host.innerHTML='<div class="reveal-gate"><h2>Crown Kings Gallery</h2><p>Complete the Top 7 Grand Finals results first. The seven crowned finalists will appear here.</p><button class="gold-button" id="openCrownKingsFinals">OPEN FINALS SCOREBOARD</button></div>';document.getElementById('openCrownKingsFinals').addEventListener('click',()=>showPage('Finals Scoreboard'));return;}
+ if(rows.length!==7){host.innerHTML='<div class="reveal-gate"><h2>Crowned Kings Gallery</h2><p>Complete the Top 7 Grand Finals results first. The seven crowned finalists will appear here.</p><button class="gold-button" id="openCrownKingsFinals">OPEN FINALS SCOREBOARD</button></div>';document.getElementById('openCrownKingsFinals').addEventListener('click',()=>showPage('Finals Scoreboard'));return;}
  const titleFor=rank=>({1:'ULTIMATE MAN OF THE WORLD',2:'MR. INTERNATIONAL',3:'MR. SUPRANATIONAL',4:'MR. GRAND INTERNATIONAL',5:'MR. MANHUNT INTERNATIONAL',6:'1ST RUNNER-UP',7:'2ND RUNNER-UP'})[rank];
  const cards=[];
  for(let i=0;i<rows.length;i++){
@@ -1065,10 +1065,10 @@ async function renderCrownKingsGallery(){
   const src=saved?.dataUrl||formal?.dataUrl||(person.photo?photoURL(person.photo):'');
   cards.push({person,rank,key,src});
  }
- host.innerHTML='<div class="crown-kings-gallery"><header class="crown-kings-heading"><span>SEASON '+getActiveSeason()+' • OFFICIAL TOP 7</span><h2>CROWN KINGS GALLERY</h2></header><section class="crown-kings-grid">'+cards.map(c=>'<article class="crown-king-card"><div class="crown-king-photo-frame"><div class="crown-king-photo">'+(c.src?'<img src="'+c.src+'" alt="'+escapeHTML(c.person.name)+'">':'<span>UPLOAD PHOTO</span>')+'</div><label class="crown-king-upload">EDIT / REPLACE PHOTO<input type="file" accept="image/*" data-crown-king-upload="'+escapeHTML(c.person.id)+'"></label></div><div class="crown-king-caption"><span>'+titleFor(c.rank)+'</span><small>'+escapeHTML((c.person.country||'').toUpperCase())+'</small><h3>'+escapeHTML(c.person.name)+'</h3></div></article>').join('')+'</section></div>';
+ host.innerHTML='<div class="crown-kings-gallery"><header class="crown-kings-heading"><span>SEASON '+getActiveSeason()+' • OFFICIAL TOP 7</span><h2>CROWNED KINGS GALLERY</h2></header><section class="crown-kings-grid">'+cards.map(c=>'<article class="crown-king-card"><div class="crown-king-photo-frame"><div class="crown-king-photo">'+(c.src?'<img src="'+c.src+'" alt="'+escapeHTML(c.person.name)+'">':'<span>UPLOAD PHOTO</span>')+'</div><label class="crown-king-upload">EDIT / REPLACE PHOTO<input type="file" accept="image/*" data-crown-king-upload="'+escapeHTML(c.person.id)+'"></label></div><div class="crown-king-caption"><span>'+titleFor(c.rank)+'</span><small>'+escapeHTML((c.person.country||'').toUpperCase())+'</small><h3>'+escapeHTML(c.person.name)+'</h3></div></article>').join('')+'</section></div>';
  host.querySelectorAll('[data-crown-king-upload]').forEach(input=>input.addEventListener('change',event=>{
   const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file.');return;}
-  const reader=new FileReader();reader.onload=async()=>{try{const id=input.dataset.crownKingUpload,dataUrl=String(reader.result),key=getActiveSeason()+'|crown-kings-photo|'+id;await swimwearDBRequest('readwrite',store=>store.put({id:key,season:getActiveSeason(),contestantId:id,dataUrl,updatedAt:Date.now(),kind:'crown-kings-gallery-photo'}));renderCrownKingsGallery();}catch(error){console.error(error);alert('Could not save this Crown Kings photo.');}};reader.readAsDataURL(file);
+  const reader=new FileReader();reader.onload=async()=>{try{const id=input.dataset.crownKingUpload,dataUrl=String(reader.result),key=getActiveSeason()+'|crown-kings-photo|'+id;await swimwearDBRequest('readwrite',store=>store.put({id:key,season:getActiveSeason(),contestantId:id,dataUrl,updatedAt:Date.now(),kind:'crown-kings-gallery-photo'}));renderCrownKingsGallery();}catch(error){console.error(error);alert('Could not save this Crowned Kings photo.');}};reader.readAsDataURL(file);
  }));
  host.querySelectorAll('.crown-king-photo img').forEach(img=>img.addEventListener('click',()=>{
   let box=document.getElementById('crownKingsLightbox');if(!box){box=document.createElement('div');box.id='crownKingsLightbox';box.className='finalist-archive-lightbox';box.innerHTML='<button type="button" aria-label="Close enlarged photo">×</button><img alt=""><p></p>';document.body.appendChild(box);const close=()=>{box.hidden=true;box.querySelector('img').src='';};box.querySelector('button').addEventListener('click',close);box.addEventListener('click',e=>{if(e.target===box)close();});}box.querySelector('img').src=img.src;box.querySelector('img').alt=img.alt;box.querySelector('p').textContent=img.alt;box.hidden=false;
@@ -1104,7 +1104,7 @@ function showPage(pageName) {
     else if (pageName === 'Awards Gallery') renderAwardsGallery();
     else if (pageName === 'Finalists Gallery') renderFinalistsGallery();
     else if (pageName === "King's Gallery") renderKingsGallery();
-    else if (pageName === 'Crown Kings Gallery') renderCrownKingsGallery();
+    else if (pageName === 'Crowned Kings Gallery') renderCrownKingsGallery();
     else if (pageName === 'Hall of Fame') renderHallOfFame();
     else if (pageName === 'Minor Awards Announcement') renderAwardCeremony('Minor');
     else if (pageName === 'Major Awards Announcement') renderAwardCeremony('Major');
