@@ -1025,6 +1025,33 @@ async function renderFinalistsGallery(){
   lightbox.querySelector('p').textContent=img.alt;lightbox.hidden=false;
  }));
 }
+
+async function renderKingsGallery(){
+ const host=document.querySelector('.workspace-panel');panelTitle.textContent="KING'S GALLERY";
+ const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
+ if(!rows.length){host.innerHTML='<div class="reveal-gate"><h2>King’s Gallery</h2><p>Complete the Grand Finals results to display the reigning champion.</p><button class="gold-button" id="openKingFinals">OPEN FINALS SCOREBOARD</button></div>';document.getElementById('openKingFinals').addEventListener('click',()=>showPage('Finals Scoreboard'));return;}
+ const champion=rows[0].person,season=getActiveSeason(),key=season+'|king-gallery-hero|'+champion.id;
+ const [heroRecord,swimPhoto,formalPhoto]=await Promise.all([
+  swimwearDBRequest('readonly',store=>store.get(key)),getSwimwearPhoto(champion.id),getFormalPhoto(champion.id)
+ ]);
+ const heroSrc=heroRecord?.dataUrl||(formalPhoto?.dataUrl|| (champion.photo?photoURL(champion.photo):''));
+ const people=await getContestants(),awardsMinor=allPreliminaryComplete()?calculateMinorAwards(people):[],major=majorAwardResults(),awardTitles=[];
+ awardsMinor.filter(a=>a.winners?.some(w=>w.id===champion.id)).forEach(a=>awardTitles.push(a.title));
+ (major?.entries||[]).filter(e=>e.contestantId===champion.id).forEach(e=>awardTitles.push(e.title));
+ const votes=getPublicVotes(),pc=people.map(p=>({p,v:Number(votes[p.id]||0)})).sort((a,b)=>b.v-a.v)[0];
+ if(pc?.p.id===champion.id&&pc.v>0)awardTitles.push("People's Choice Award");
+ getDirectorChoiceWinner(rows).filter(r=>r.id===champion.id).forEach(()=>awardTitles.push("Director's Choice Award"));
+ const swimWinner=Object.values(window.UMOWSeasonStore.get('swimwear_final_scores',{})).filter(x=>x&&Number.isFinite(Number(x.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
+ if(swimWinner?.contestantId===champion.id)awardTitles.push('Swimwear Excellence Award');
+ const formalIds=window.UMOWSeasonStore.get('formal_finalist_ids',[]),formalScores=window.UMOWSeasonStore.get('formal_final_scores',{});
+ const formalWinner=formalIds.map(id=>formalScores[id]).filter(x=>x&&Number.isFinite(Number(x.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
+ if(formalWinner?.contestantId===champion.id)awardTitles.push('Formal Excellence Award');
+ const uniqueAwards=[...new Set(awardTitles)];
+ const photoCard=(src,label)=>'<button type="button" class="king-support-photo" data-king-photo="'+label+'">'+(src?'<img src="'+src+'" alt="'+escapeHTML(champion.name)+' — '+label+'">':'<span>PHOTO NOT AVAILABLE</span>')+'<strong>'+label+'</strong></button>';
+ host.innerHTML='<div class="kings-gallery"><header class="kings-grand-banner"><span>THE CROWNED TITLEHOLDER</span><h2>KING’S GALLERY</h2><p>ULTIMATE MAN OF THE WORLD</p></header><section class="king-hero-section"><div class="king-royal-frame"><div class="king-royal-crown">♛</div><div class="king-hero-photo">'+(heroSrc?'<img id="kingHeroImage" src="'+heroSrc+'" alt="'+escapeHTML(champion.name)+' — Champion portrait">':'<span>UPLOAD CHAMPION PORTRAIT</span>')+'</div><label class="king-hero-upload">EDIT / REPLACE MAIN PORTRAIT<input type="file" id="kingHeroUpload" accept="image/*"></label></div></section><section class="king-support-gallery">'+photoCard(champion.photo?photoURL(champion.photo):'','ORIGINAL PORTRAIT')+photoCard(formalPhoto?.dataUrl||'','FORMAL WEAR')+photoCard(swimPhoto?.dataUrl||'','SWIMWEAR')+'</section><header class="king-identity-banner"><span>THE REIGNING CHAMPION</span><h2>'+escapeHTML(champion.name)+'</h2><p>'+escapeHTML((champion.country||'').toUpperCase())+'</p><div class="king-stats"><span><small>AGE</small><strong>'+escapeHTML(String(champion.age??'—'))+'</strong></span><span><small>HEIGHT</small><strong>'+escapeHTML(String(champion.height??'—'))+' cm</strong></span></div></header>'+(uniqueAwards.length?'<section class="king-awards-strip"><span>AWARDS &amp; ACHIEVEMENTS</span><div>'+uniqueAwards.map(x=>'<b>'+escapeHTML(x)+'</b>').join('')+'</div></section>':'<section class="king-awards-strip"><span>AWARDS &amp; ACHIEVEMENTS</span><p>No archived awards are recorded for this champion.</p></section>')+'</div>';
+ document.getElementById('kingHeroUpload').addEventListener('change',event=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file.');return;}const reader=new FileReader();reader.onload=async()=>{try{const dataUrl=String(reader.result);await swimwearDBRequest('readwrite',store=>store.put({id:key,season,contestantId:champion.id,dataUrl,updatedAt:Date.now(),kind:'king-gallery-hero'}));renderKingsGallery();}catch(error){console.error(error);alert('Could not save the champion portrait.');}};reader.readAsDataURL(file);});
+ host.querySelectorAll('[data-king-photo]').forEach(button=>button.addEventListener('click',()=>{const img=button.querySelector('img');if(!img)return;let box=document.getElementById('kingGalleryLightbox');if(!box){box=document.createElement('div');box.id='kingGalleryLightbox';box.className='finalist-archive-lightbox';box.innerHTML='<button type="button" aria-label="Close enlarged photo">×</button><img alt=""><p></p>';document.body.appendChild(box);const close=()=>{box.hidden=true;box.querySelector('img').src='';};box.querySelector('button').addEventListener('click',close);box.addEventListener('click',e=>{if(e.target===box)close();});}box.querySelector('img').src=img.src;box.querySelector('img').alt=img.alt;box.querySelector('p').textContent=button.dataset.kingPhoto;box.hidden=false;}));
+}
 function showPage(pageName) {
   localStorage.setItem('umow_last_open_page', pageName);
   const isHome = pageName === 'Home';
@@ -1043,6 +1070,7 @@ function showPage(pageName) {
     else if (pageName === 'Scoreboard') renderOverallPreliminaryScoreboard();
     else if (pageName === 'Awards Gallery') renderAwardsGallery();
     else if (pageName === 'Finalists Gallery') renderFinalistsGallery();
+    else if (pageName === "King's Gallery") renderKingsGallery();
     else if (pageName === 'Minor Awards Announcement') renderAwardCeremony('Minor');
     else if (pageName === 'Major Awards Announcement') renderAwardCeremony('Major');
     else if (pageName === 'Top 35 / 36 Announcement') renderTop35Announcement();
