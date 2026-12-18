@@ -371,13 +371,29 @@ async function renderContestants() {
     updateSeasonDashboard(contestants.length);
     grid.innerHTML = '';
     empty.hidden = contestants.length > 0;
-    contestants.forEach(person => {
-      const card = document.createElement('button'); card.type = 'button'; card.className = 'contestant-card';
-      const url = photoURL(person.photo);
-      card.innerHTML = '<span class="contestant-card-photo"><img src="' + url + '" alt=""></span><span class="contestant-card-info"><strong>' + escapeHTML(person.name) + '</strong><small>' + escapeHTML(person.age) + ' YEARS OLD • ' + escapeHTML(person.height) + ' CM</small><small>' + escapeHTML((person.country || 'COUNTRY PENDING').toLocaleUpperCase()) + '</small><em>' + escapeHTML(person.occupation) + '</em></span>';
-      card.addEventListener('click', () => openProfile(person.id));
-      grid.appendChild(card);
-    });
+    const searchInput = document.getElementById('contestantSearch');
+    const clearSearch = document.getElementById('clearContestantSearch');
+    const searchStatus = document.getElementById('rosterSearchStatus');
+    const renderFilteredRoster = () => {
+      const query = (searchInput?.value || '').trim().toLocaleLowerCase();
+      const filtered = contestants.filter(person => !query || [person.name, person.country, person.occupation, person.age, person.height].some(value => String(value ?? '').toLocaleLowerCase().includes(query)));
+      grid.innerHTML = '';
+      filtered.forEach(person => {
+        const card = document.createElement('button'); card.type = 'button'; card.className = 'contestant-card';
+        const url = photoURL(person.photo);
+        card.innerHTML = '<span class="contestant-card-photo"><img src="' + url + '" alt=""></span><span class="contestant-card-info"><strong>' + escapeHTML(person.name) + '</strong><small>' + escapeHTML(person.age) + ' YEARS OLD • ' + escapeHTML(person.height) + ' CM</small><small>' + escapeHTML((person.country || 'COUNTRY PENDING').toLocaleUpperCase()) + '</small><em>' + escapeHTML(person.occupation) + '</em></span>';
+        card.addEventListener('click', () => openProfile(person.id));
+        grid.appendChild(card);
+      });
+      if (searchStatus) searchStatus.textContent = query ? (filtered.length ? 'SHOWING ' + filtered.length + ' OF ' + contestants.length + ' CONTESTANTS' : 'NO CONTESTANTS FOUND FOR "' + searchInput.value.trim() + '"') : '';
+      if (clearSearch) clearSearch.hidden = !query;
+    };
+    if (searchInput && !searchInput.dataset.bound) {
+      searchInput.addEventListener('input', renderFilteredRoster);
+      clearSearch?.addEventListener('click', () => { searchInput.value = ''; renderFilteredRoster(); searchInput.focus(); });
+      searchInput.dataset.bound = 'true';
+    }
+    renderFilteredRoster();
   } catch (error) { console.error(error); grid.innerHTML = '<p class="form-feedback">Unable to load contestant records in this browser.</p>'; }
 }
 async function openProfile(id) {
