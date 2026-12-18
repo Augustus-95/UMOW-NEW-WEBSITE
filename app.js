@@ -398,7 +398,8 @@ async function renderTop35Announcement(){
   const wildcard=peoplesChoice&&!topIds.has(peoplesChoice.person.id)?peoplesChoice:null;
   const totalSteps=top35.length+(wildcard?1:0),stateKey='top35_announcement_progress';
   let state=window.UMOWSeasonStore.get(stateKey,null);
-  const announcedIds=new Set(state?.started?top35.slice(Math.max(0,top35.length-Number(state.index||0))).map(row=>row.person.id):[]);
+  const calledCount=state?.started?Math.min(top35.length,Number(state.index||0)+(state.revealed&&Number(state.index||0)<top35.length?1:0)):0;
+  const announcedIds=new Set(top35.slice(top35.length-calledCount).map(row=>row.person.id));
   if(!state||!state.started){
     host.innerHTML='<div class="award-ceremony top35-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL QUALIFIERS</div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">THE ROAD TO THE CROWN</span><h2>THE TOP 35</h2><p>Thirty-five contestants will qualify through their overall preliminary averages. The People\'s Choice winner will receive a wildcard only if they are not already among the Top 35.</p><div class="ceremony-count">'+top35.length+' OFFICIAL QUALIFIERS'+(wildcard?' + 1 WILDCARD':'')+'</div><button class="gold-button" id="startTop35Reveal">BEGIN THE REVEAL</button></section></div>';
     document.getElementById('startTop35Reveal').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{started:true,index:0,revealed:false,complete:false});renderTop35Announcement();});return;
