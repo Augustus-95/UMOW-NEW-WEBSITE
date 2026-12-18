@@ -68,6 +68,8 @@ async function getContestants() {
   return all.sort((a,b) => String(a.country || '').localeCompare(String(b.country || ''), undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name));
 }
 async function saveContestant(record) { return dbRequest('readwrite', store => store.put(record)); }
+function normalizeContestantName(value) { return String(value||'').normalize('NFKC').trim().replace(/\\s+/g,' ').toLocaleUpperCase(); }
+function findDuplicateContestantName(name,people,excludeId=null) { const normalized=normalizeContestantName(name); return people.find(person=>person.id!==excludeId&&normalizeContestantName(person.name)===normalized)||null; }
 async function deleteContestant(id) { return dbRequest('readwrite', store => store.delete(id)); }
 
 const occupations = ['Singer','Dancer','Entertainer','Actor','Teacher','Doctor','Soldier','Pilot','Model','Entrepreneur','Athlete','Chef','Architect','Engineer','Photographer','Musician','Firefighter','Police Officer','Lawyer','Fitness Coach','TV Host','Fashion Designer','Software Developer','Marine Biologist','Professional Swimmer','Businessman'];
@@ -337,6 +339,8 @@ document.getElementById('registrationForm').addEventListener('submit', async eve
   if (!selectedPhoto) { alert('Please upload the contestant photo.'); return; }
   if (age < 18 || age > 99 || height < 130 || height > 230) { alert('Please check the age and height values.'); return; }
   const existingContestants = await getContestants();
+  const duplicate = findDuplicateContestantName(name, existingContestants);
+  if (duplicate) { alert('DUPLICATE CONTESTANT NAME\\n\\n' + name + ' is already registered for ' + (duplicate.country || 'another country') + '. Each contestant must have a unique full name in this season.'); return; }
   if (existingContestants.length >= 110) { alert('This season has reached the maximum of 110 contestants.'); return; }
   const button = document.getElementById('registerSubmit'); button.disabled = true; button.textContent = 'SAVING CONTESTANT…';
   try {
@@ -410,7 +414,10 @@ async function editProfile(id) {
   document.getElementById('editContestantForm').addEventListener('submit', async event => {
     event.preventDefault();
     const newPhoto = document.getElementById('editPhoto').files[0];
-    const updated = { ...person, name: document.getElementById('editName').value.trim().toLocaleUpperCase(), age: Number(document.getElementById('editAge').value), height: Number(document.getElementById('editHeight').value), occupation: document.getElementById('editOccupation').value.trim(), mantra: document.getElementById('editMantra').value.trim(), achievements: document.getElementById('editAchievements').value.split('\n').map(x=>x.trim()).filter(Boolean), hobbies: document.getElementById('editHobbies').value.split('\n').map(x=>x.trim()).filter(Boolean), updatedAt: Date.now() };
+    const editedName = document.getElementById('editName').value.trim().toLocaleUpperCase();
+    const duplicate = findDuplicateContestantName(editedName, await getContestants(), person.id);
+    if (duplicate) { alert('DUPLICATE CONTESTANT NAME\\n\\n' + editedName + ' is already registered. Please use a unique full name.'); return; }
+    const updated = { ...person, name: editedName, age: Number(document.getElementById('editAge').value), height: Number(document.getElementById('editHeight').value), occupation: document.getElementById('editOccupation').value.trim(), mantra: document.getElementById('editMantra').value.trim(), achievements: document.getElementById('editAchievements').value.split('\n').map(x=>x.trim()).filter(Boolean), hobbies: document.getElementById('editHobbies').value.split('\n').map(x=>x.trim()).filter(Boolean), updatedAt: Date.now() };
     if (newPhoto) updated.photo = newPhoto;
     await saveContestant(updated); await openProfile(id); await renderContestants();
   });
