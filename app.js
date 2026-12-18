@@ -283,7 +283,7 @@ async function renderAwardsGallery(activeTab='Minor') {
     const cards=awards.flatMap(award=>award.winners.map(person=>({award,person:peopleById.get(person.id)||person})));
     host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<h2>Minor Awards Gallery</h2><p class="score-instructions">Each award recipient has an individual portrait entry. Original registration portraits are used.</p><div class="minor-award-grid">'+cards.map(({award,person})=>'<article class="award-recipient-card"><div class="award-recipient-photo" data-minor-photo="'+escapeHTML(person.id)+'"></div><div class="award-recipient-copy"><span>'+escapeHTML(award.type==='JUDGE'?'JUDGE-SPONSORED AWARD':'CHALLENGE AWARD')+'</span><h3>'+escapeHTML(award.title)+'</h3><strong>'+escapeHTML(person.name)+'</strong><small>'+escapeHTML((person.country||'').toUpperCase())+'</small></div></article>').join('')+'</div></div>';
     bindAwardTabs();
-    for(const person of people){const node=host.querySelector('[data-minor-photo="'+CSS.escape(person.id)+'"]');if(node&&person.photo){const img=document.createElement('img');img.alt=person.name;img.src=photoURL(person.photo);node.appendChild(img);}}
+    for(const person of people){const nodes=host.querySelectorAll('[data-minor-photo="'+CSS.escape(person.id)+'"]');if(person.photo){for(const node of nodes){const img=document.createElement('img');img.alt=person.name;img.src=photoURL(person.photo);node.replaceChildren(img);}}}
     return;
   }
   if(activeTab==='Major'){
