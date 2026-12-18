@@ -76,6 +76,26 @@ async function getContestants() {
   return all.sort((a,b) => String(a.country || '').localeCompare(String(b.country || ''), undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name));
 }
 async function saveContestant(record) { return dbRequest('readwrite', store => store.put(record)); }
+async function carryOverContestants(sourceSeason, targetSeason) {
+  const source = (await dbRequest('readonly', store => store.index('season').getAll(sourceSeason))) || [];
+  const existing = (await dbRequest('readonly', store => store.index('season').getAll(targetSeason))) || [];
+  if (!source.length) throw new Error('No contestants found in Season ' + sourceSeason + ' to carry over.');
+  const existingNames = new Set(existing.map(person => normalizeContestantName(person.name)));
+  const usedCountries = new Set(existing.map(person => person.country).filter(Boolean));
+  const availableCountries = countryPool.filter(country => !usedCountries.has(country)).sort(() => Math.random() - 0.5);
+  const missing = source.filter(person => !existingNames.has(normalizeContestantName(person.name)));
+  if (existing.length + missing.length > 110) throw new Error('The season cannot exceed 110 contestants.');
+  if (missing.length > availableCountries.length) throw new Error('There are not enough unused countries to carry over every contestant.');
+  let copied = 0;
+  for (const person of missing) {
+    const profile = generateProfile();
+    const clone = { ...person, id: 's' + targetSeason + '_carry_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9), season: targetSeason, country: availableCountries.shift(), ...profile, createdAt: Date.now(), updatedAt: Date.now(), carriedOverFromSeason: sourceSeason };
+    await saveContestant(clone);
+    existingNames.add(normalizeContestantName(clone.name));
+    copied++;
+  }
+  return { copied, total: existing.length + copied, sourceTotal: source.length };
+}
 function normalizeContestantName(value) { return String(value||'').normalize('NFKC').trim().replace(/\\s+/g,' ').toLocaleUpperCase(); }
 function findDuplicateContestantName(name,people,excludeId=null) { const normalized=normalizeContestantName(name); return people.find(person=>person.id!==excludeId&&normalizeContestantName(person.name)===normalized)||null; }
 async function deleteContestant(id) { return dbRequest('readwrite', store => store.delete(id)); }
@@ -1197,13 +1217,36 @@ function showPage(pageName) {
     else if (pageName === 'Finalists Gallery') renderFinalistsGallery();
     else if (pageName === 'Top 15 Announcement') renderTop15Announcement();
     if (pageName === 'Start New Season') {
-      panelText.textContent = 'Latest season: Season ' + getCurrentSeason() + '. Starting the next season creates a separate workspace. Previous season records remain untouched.';
+      panelText.textContent = 'Starting a new season carries over the previous season contestants while keeping every season’s scores, photos and results separate.';
       let action = document.getElementById('startSeasonAction');
       if (!action) {
-        action = document.createElement('button'); action.id = 'startSeasonAction'; action.className = 'gold-button'; action.textContent = 'START NEXT SEASON';
-        action.addEventListener('click', () => { const next = getCurrentSeason() + 1; if (window.confirm('Create Season ' + next + '? Previous seasons will remain unchanged.')) { localStorage.setItem(CURRENT_SEASON_KEY, String(next)); localStorage.setItem(ACTIVE_SEASON_KEY, String(next)); renderSeason(); showPage('Start New Season'); } });
+        action = document.createElement('button'); action.id = 'startSeasonAction'; action.className = 'gold-button';
+        action.addEventListener('click', async () => {
+          const current = getCurrentSeason(), active = getActiveSeason();
+          const target = active > 1 ? active : current + 1, source = target - 1;
+          const existing = (await dbRequest('readonly', store => store.index('season').getAll(target))) || [];
+          const sourcePeople = (await dbRequest('readonly', store => store.index('season').getAll(source))) || [];
+          if (!sourcePeople.length) { alert('No contestants were found in Season ' + source + '. Season ' + target + ' was not changed.'); return; }
+          const isRecovery = target === current && existing.length < sourcePeople.length;
+          const prompt = isRecovery ? 'Restore missing contestants from Season ' + source + ' into Season ' + target + '? Existing Season ' + target + ' contestants and records will be kept.' : 'Create Season ' + target + ' and carry over contestants from Season ' + source + '? Previous seasons will remain unchanged.';
+          if (!window.confirm(prompt)) return;
+          action.disabled = true; action.textContent = 'CARRYING OVER CONTESTANTS…';
+          try {
+            const result = await carryOverContestants(source, target);
+            localStorage.setItem(CURRENT_SEASON_KEY, String(Math.max(current, target)));
+            localStorage.setItem(ACTIVE_SEASON_KEY, String(target));
+            await renderSeason();
+            panelText.textContent = 'Season ' + target + ' is ready with ' + result.total + ' contestants. ' + result.copied + ' contestant profiles were carried over from Season ' + source + '.';
+            action.textContent = 'SEASON ' + target + ' READY';
+            alert('Season ' + target + ' is ready! ' + result.copied + ' contestants carried over. Names, ages, heights and portraits were preserved; countries and profile details were refreshed.');
+          } catch (error) {
+            console.error(error); alert('Could not carry over contestants: ' + error.message);
+            action.textContent = 'CARRY OVER CONTESTANTS';
+          } finally { action.disabled = false; }
+        });
         document.querySelector('.workspace-panel').appendChild(action);
       }
+      action.textContent = 'START NEXT SEASON / RESTORE CONTESTANTS';
       action.hidden = false;
     } else { const action = document.getElementById('startSeasonAction'); if (action) action.hidden = true; }
   }
