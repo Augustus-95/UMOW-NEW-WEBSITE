@@ -115,82 +115,118 @@ document.getElementById('seasonSelector')?.addEventListener('change', event => {
 
 
 const preliminaryDefaults = [["Grand Introduction Showcase","Best Introduction Award"],["Dynamic Duo Challenge","Best Duo Chemistry Award"],["Triple Impact Challenge","Best Trio Performance Award"],["Fourfold Excellence Challenge","Best Quartet Performance Award"],["Unity in Motion: Group Presentation","Best Group Presentation Award"],["Oratory & Influence Challenge","Best Public Speaker Award"],["Ultimate Endurance Challenge","Endurance Excellence Award"],["Calvin Klein Model Showcase","Calvin Klein Model of the Year"],["Couture Catwalk Challenge","Couture Runway Excellence Award"],["The Brand Ambassador Challenge","Best Commercial Performance Award"],["Heritage in Motion: Host Country Couture","Cultural Couture Excellence Award"],["The Face of UMW Challenge","Best Facial Features Award"],["The Art of Performance Challenge","Best Acting Performance Award"],["Worldwise Challenge","General Knowledge Excellence Award"],["The Leadership Legacy Challenge","Leadership Excellence Award"]];
+const preliminaryJudges = ["BELAMI ONLINE","GAY HOOPLA","CORBIN FISHER","MEN.COM","FRAT MEN","SEAN CODY","PORNHUB","HELIXXX STUDIOS","CZECH HUNTER","WILLIAM HIGGINS","BOYFUN","NEXT DOOR STUDIOS","SAY UNCLE","ENGLISH LADS","FALCON STUDIOS"];
 function getPreliminaryConfig() {
   const saved = window.UMOWSeasonStore.get('preliminary_config', null);
   return preliminaryDefaults.map((item,index) => ({ index, name: saved?.[index]?.name || item[0], defaultAward: item[1] }));
 }
 function setPreliminaryConfig(config) { window.UMOWSeasonStore.set('preliminary_config', config.map(item => ({name:item.name}))); }
 function awardTitleFor(challenge) {
-  const name = challenge.name.trim().replace(/\\s+/g,' ');
+  const name = challenge.name.trim().replace(/\s+/g,' ');
   if (!name) return 'Award title will appear here';
-  const special = {
-    0:'Best Introduction Award',1:'Best Duo Chemistry Award',2:'Best Trio Performance Award',3:'Best Quartet Performance Award',
-    4:'Best Group Presentation Award',5:'Best Public Speaker Award',6:'Endurance Excellence Award',
-    7:'Calvin Klein Model of the Year',8:'Couture Runway Excellence Award',9:'Best Commercial Performance Award',
-    10:'Cultural Couture Excellence Award',11:'Best Facial Features Award',12:'Best Acting Performance Award',
-    13:'General Knowledge Excellence Award',14:'Leadership Excellence Award'
-  };
-  const defaultName = preliminaryDefaults[challenge.index][0];
-  return name === defaultName ? preliminaryDefaults[challenge.index][1] : 'Best ' + name.replace(/Challenge|Showcase/gi,'').trim() + ' Award';
+  return name === preliminaryDefaults[challenge.index][0] ? preliminaryDefaults[challenge.index][1] : 'Best ' + name.replace(/Challenge|Showcase/gi,'').trim() + ' Award';
 }
 function getPreliminaryScores() { return window.UMOWSeasonStore.get('preliminary_scores', {}); }
 function setPreliminaryScores(scores) { window.UMOWSeasonStore.set('preliminary_scores', scores); }
+function getPreliminaryRuns() { return window.UMOWSeasonStore.get('preliminary_runs', {}); }
+function setPreliminaryRuns(runs) { window.UMOWSeasonStore.set('preliminary_runs', runs); }
+function getPublicVotes() { return window.UMOWSeasonStore.get('public_votes', {}); }
+function setPublicVotes(votes) { window.UMOWSeasonStore.set('public_votes', votes); }
 function averageScores(scores) {
   const valid = (scores || []).map(Number).filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
   return valid.length ? valid.reduce((sum,value)=>sum+value,0)/valid.length : null;
 }
+function stableScore(seed) {
+  let h=2166136261;
+  for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);}
+  return (h>>>0)/4294967295;
+}
+function scoreFor(season,personId,challengeIndex,judgeIndex) {
+  const personHash=stableScore(String(personId)+'|'+season);
+  const judgeBias=(judgeIndex%5-2)*0.65;
+  const challengeBias=(challengeIndex%4-1.5)*0.45;
+  const variation=(stableScore([season,personId,challengeIndex,judgeIndex].join('|'))-.5)*17;
+  return Math.max(70,Math.min(99.99,Number((84+personHash*8+judgeBias+challengeBias+variation).toFixed(2))));
+}
+function allPreliminaryComplete() { return Object.keys(getPreliminaryRuns()).length===15; }
+function runPreliminaryChallenge(index,people,scores,runs,votes) {
+  if(runs[index]) return false;
+  const season=getActiveSeason();
+  if(!scores[index]) scores[index]={};
+  for(const person of people) {
+    scores[index][person.id]=preliminaryJudges.map((_,judgeIndex)=>scoreFor(season,person.id,index,judgeIndex));
+    votes[person.id]=(votes[person.id]||0)+1000+Math.floor(Math.random()*9001);
+  }
+  runs[index]={completedAt:Date.now(),contestants:people.length};
+  return true;
+}
 async function renderPreliminaryChallenges() {
-  const config=getPreliminaryConfig();
+  const config=getPreliminaryConfig(),runs=getPreliminaryRuns();
   panelTitle.textContent='PRELIMINARY CHALLENGES';
-  panelText.textContent='Edit challenge titles below. Each linked award title updates automatically when its challenge name changes.';
+  panelText.textContent='Run challenges individually or complete all 15. Scores, minor-award results and public votes are saved separately for this season.';
   const host=document.querySelector('.workspace-panel');
-  host.innerHTML='<div class="prelim-manager"><div class="prelim-intro"><span class="eyebrow">SEASON '+getActiveSeason()+' • 15 OFFICIAL EVENTS</span><h2>Preliminary Challenge Lineup</h2><p>Rename any challenge and its award title will update instantly. Changes are saved to this season only.</p></div><div class="challenge-list">'+config.map(item=>'<article class="challenge-edit-card" data-challenge="'+item.index+'"><div class="challenge-number">'+String(item.index+1).padStart(2,'0')+'</div><div class="challenge-edit-fields"><label>CHALLENGE TITLE<input class="form-input challenge-name-input" data-index="'+item.index+'" value="'+escapeHTML(item.name)+'"></label><div class="linked-award"><span>LINKED AWARD TITLE</span><strong data-award-for="'+item.index+'">'+escapeHTML(awardTitleFor(item))+'</strong></div></div><button class="outline-button challenge-score-link" data-open-score="'+item.index+'">OPEN SCOREBOARD</button></article>').join('')+'</div><div class="prelim-footer"><span>15 CHALLENGES • 15 JUDGES PER CHALLENGE</span><button class="gold-button" id="saveChallengeNames">SAVE CHALLENGE NAMES</button></div><p class="form-feedback" id="challengeSaveStatus" role="status"></p></div>';
-  host.querySelectorAll('.challenge-name-input').forEach(input=>input.addEventListener('input',()=>{
-    const item={index:Number(input.dataset.index),name:input.value};
-    const award=host.querySelector('[data-award-for="'+item.index+'"]');
-    if(award) award.textContent=awardTitleFor(item);
-  }));
-  host.querySelectorAll('[data-open-score]').forEach(button=>button.addEventListener('click',()=>renderChallengeScoreboard(Number(button.dataset.openScore))));
-  document.getElementById('saveChallengeNames').addEventListener('click',()=>{
-    const names=[...host.querySelectorAll('.challenge-name-input')].map(input=>({name:input.value.trim()}));
-    if(names.some(item=>!item.name)){alert('Please enter a title for all 15 challenges.');return;}
-    setPreliminaryConfig(names);
-    document.getElementById('challengeSaveStatus').textContent='Challenge titles saved for Season '+getActiveSeason()+'. Linked award titles are updated.';
-    renderPreliminaryChallenges();
-  });
+  const completed=Object.keys(runs).length;
+  host.innerHTML='<div class="prelim-manager"><div class="prelim-intro"><span class="eyebrow">SEASON '+getActiveSeason()+' • 15 OFFICIAL EVENTS • 15-JUDGE PANEL</span><h2>Preliminary Challenge Lineup</h2><p>Each completed challenge generates built-in simulated scores from the 15-judge panel and adds 1,000–10,000 public votes to every contestant. Results remain hidden until you choose to reveal them.</p><div class="prelim-progress"><strong>'+completed+' / 15 CHALLENGES COMPLETED</strong><span>'+completed+' PUBLIC VOTING ROUNDS COMPLETED</span></div><div class="prelim-run-all"><button class="gold-button" id="runAllChallenges" '+(completed===15?'disabled':'')+'>RUN ALL 15 CHALLENGES</button><small>Already completed challenges will be skipped to prevent duplicate scores and votes.</small></div></div><div class="challenge-list">'+config.map(item=>'<article class="challenge-edit-card" data-challenge="'+item.index+'"><div class="challenge-number">'+String(item.index+1).padStart(2,'0')+'</div><div class="challenge-edit-fields"><label>CHALLENGE TITLE<input class="form-input challenge-name-input" data-index="'+item.index+'" value="'+escapeHTML(item.name)+'"></label><div class="linked-award"><span>PRELIMINARY MINOR AWARD</span><strong data-award-for="'+item.index+'">'+escapeHTML(awardTitleFor(item))+'</strong></div><span class="challenge-state">'+(runs[item.index]?'COMPLETED':'NOT YET RUN')+'</span></div><button class="outline-button challenge-run-button" data-run-challenge="'+item.index+'" '+(runs[item.index]?'disabled':'')+'>'+(runs[item.index]?'COMPLETED':'RUN CHALLENGE')+'</button></article>').join('')+'</div><div class="prelim-footer"><span>15 JUDGES • 15 CHALLENGE AWARDS • 15 JUDGE AWARDS</span><button class="gold-button" id="saveChallengeNames">SAVE CHALLENGE NAMES</button></div><p class="form-feedback" id="challengeSaveStatus" role="status"></p></div>';
+  host.querySelectorAll('.challenge-name-input').forEach(input=>input.addEventListener('input',()=>{const item={index:Number(input.dataset.index),name:input.value};const award=host.querySelector('[data-award-for="'+item.index+'"]');if(award)award.textContent=awardTitleFor(item);}));
+  document.getElementById('saveChallengeNames').addEventListener('click',()=>{const names=[...host.querySelectorAll('.challenge-name-input')].map(input=>({name:input.value.trim()}));if(names.some(item=>!item.name)){alert('Please enter a title for all 15 challenges.');return;}setPreliminaryConfig(names);renderPreliminaryChallenges();});
+  host.querySelectorAll('[data-run-challenge]').forEach(button=>button.addEventListener('click',async()=>{const people=await getContestants();if(!people.length){alert('Register contestants before running the preliminary challenges.');return;}if(!confirm('Run this challenge for all '+people.length+' contestants? This will generate scores and add one public voting round.'))return;const s=getPreliminaryScores(),r=getPreliminaryRuns(),v=getPublicVotes();runPreliminaryChallenge(Number(button.dataset.runChallenge),people,s,r,v);setPreliminaryScores(s);setPreliminaryRuns(r);setPublicVotes(v);renderPreliminaryChallenges();}));
+  document.getElementById('runAllChallenges').addEventListener('click',async()=>{const people=await getContestants();if(!people.length){alert('Register contestants before running the preliminary challenges.');return;}if(!confirm('Run all remaining preliminary challenges for '+people.length+' contestants? Each remaining challenge adds one public voting round.'))return;const s=getPreliminaryScores(),r=getPreliminaryRuns(),v=getPublicVotes();for(let i=0;i<15;i++)runPreliminaryChallenge(i,people,s,r,v);setPreliminaryScores(s);setPreliminaryRuns(r);setPublicVotes(v);renderPreliminaryChallenges();});
 }
 async function renderChallengeScoreboard(challengeIndex) {
-  const config=getPreliminaryConfig(), challenge=config[challengeIndex];
-  if(!challenge) return;
-  const people=await getContestants(), scores=getPreliminaryScores();
-  const challengeScores=scores[challengeIndex]||{};
-  const rows=people.map(person=>({person,values:challengeScores[person.id]||Array(15).fill(''),average:averageScores(challengeScores[person.id]||[])})).sort((a,b)=>(b.average??-1)-(a.average??-1)||a.person.name.localeCompare(b.person.name));
+  const config=getPreliminaryConfig(),challenge=config[challengeIndex],runs=getPreliminaryRuns();
+  if(!challenge)return;
+  const people=await getContestants(),scores=getPreliminaryScores(),challengeScores=scores[challengeIndex]||{};
+  const rows=people.map(person=>({person,values:challengeScores[person.id]||[],average:averageScores(challengeScores[person.id]||[])})).sort((a,b)=>(b.average??-1)-(a.average??-1)||a.person.name.localeCompare(b.person.name));
   const host=document.querySelector('.workspace-panel');
-  host.innerHTML='<div class="challenge-scoreboard"><button class="outline-button" id="backToChallenges">← ALL CHALLENGES</button><div class="eyebrow">PRELIMINARY SCOREBOARD • CHALLENGE '+(challengeIndex+1)+'</div><h2>'+escapeHTML(challenge.name)+'</h2><div class="score-award"><span>LINKED AWARD</span><strong>'+escapeHTML(awardTitleFor(challenge))+'</strong></div><p class="score-instructions">Enter each of the 15 judges’ scores (0–100) for every contestant. The challenge average is calculated automatically from the scores entered.</p><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>JUDGES ENTERED</th><th>AVERAGE</th><th>SCORE ENTRY</th></tr></thead><tbody>'+rows.map((row,index)=>'<tr><td>'+(row.average===null?'—':index+1)+'</td><td>'+escapeHTML(row.person.name)+'</td><td>'+escapeHTML((row.person.country||'').toLocaleUpperCase())+'</td><td>'+((row.values||[]).filter(v=>v!==''&&v!==null&&Number.isFinite(Number(v))).length)+'/15</td><td>'+(row.average===null?'—':row.average.toFixed(2))+'</td><td><button class="outline-button score-entry-toggle" data-score-person="'+escapeHTML(row.person.id)+'">ENTER SCORES</button></td></tr><tr class="judge-entry-row" id="judge-row-'+escapeHTML(row.person.id)+'" hidden><td colspan="6"><div class="judge-score-grid">'+Array.from({length:15},(_,j)=>'<label>JUDGE '+String(j+1).padStart(2,'0')+'<input class="form-input judge-score-input" type="number" min="0" max="100" step="0.01" data-person="'+escapeHTML(row.person.id)+'" data-judge="'+j+'" value="'+(row.values[j]??'')+'" placeholder="0–100"></label>').join('')+'</div><div class="judge-entry-actions"><button class="gold-button save-judge-scores" data-person="'+escapeHTML(row.person.id)+'">SAVE 15 JUDGES’ SCORES</button></div></td></tr>').join('')+'</tbody></table></div><p class="form-feedback" id="scoreSaveStatus" role="status"></p></div>';
+  host.innerHTML='<div class="challenge-scoreboard"><button class="outline-button" id="backToChallenges">← ALL CHALLENGES</button><div class="eyebrow">PRELIMINARY RESULTS • CHALLENGE '+(challengeIndex+1)+'</div><h2>'+escapeHTML(challenge.name)+'</h2><div class="score-award"><span>PRELIMINARY MINOR AWARD</span><strong>'+escapeHTML(awardTitleFor(challenge))+'</strong></div>'+(!runs[challengeIndex]?'<p class="score-instructions">This challenge has not been run yet. Run it from the Preliminary Challenges page.</p>':'<p class="score-instructions">Automatically generated scores from the 15-judge panel. This scoreboard is visible because you opened it.</p><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>15 JUDGES</th><th>AVERAGE</th></tr></thead><tbody>'+rows.map((row,index)=>'<tr><td>'+(row.average===null?'—':index+1)+'</td><td>'+escapeHTML(row.person.name)+'</td><td>'+escapeHTML((row.person.country||'').toLocaleUpperCase())+'</td><td><button class="outline-button judge-detail-button" data-person="'+escapeHTML(row.person.id)+'">VIEW SCORES</button></td><td>'+(row.average===null?'—':row.average.toFixed(2))+'</td></tr><tr id="judge-detail-'+escapeHTML(row.person.id)+'" hidden><td colspan="5"><div class="judge-results-grid">'+preliminaryJudges.map((judge,j)=>'<span><b>'+escapeHTML(judge)+'</b><em>'+Number(row.values[j]||0).toFixed(2)+'</em></span>').join('')+'</div></td></tr>').join('')+'</tbody></table></div>')+'</div>';
   document.getElementById('backToChallenges').addEventListener('click',renderPreliminaryChallenges);
-  host.querySelectorAll('.score-entry-toggle').forEach(button=>button.addEventListener('click',()=>{const row=document.getElementById('judge-row-'+CSS.escape(button.dataset.scorePerson));row.hidden=!row.hidden;}));
-  host.querySelectorAll('.save-judge-scores').forEach(button=>button.addEventListener('click',()=>{
-    const personId=button.dataset.person;
-    const inputs=[...host.querySelectorAll('.judge-score-input[data-person="'+CSS.escape(personId)+'"]')];
-    const values=inputs.map(input=>input.value===''?'':Number(input.value));
-    if(values.some(value=>value!==''&&(!Number.isFinite(value)||value<0||value>100))){alert('Each judge score must be from 0 to 100.');return;}
-    const allScores=getPreliminaryScores();
-    if(!allScores[challengeIndex]) allScores[challengeIndex]={};
-    allScores[challengeIndex][personId]=values;
-    setPreliminaryScores(allScores);
-    const status=document.getElementById('scoreSaveStatus');
-    if(status) status.textContent='Scores saved for this contestant.';
-    renderChallengeScoreboard(challengeIndex);
-  }));
+  host.querySelectorAll('.judge-detail-button').forEach(button=>button.addEventListener('click',()=>{const row=document.getElementById('judge-detail-'+CSS.escape(button.dataset.person));row.hidden=!row.hidden;}));
 }
-
+async function renderOverallPreliminaryScoreboard() {
+  const runs=getPreliminaryRuns(),host=document.querySelector('.workspace-panel');
+  panelTitle.textContent='PRELIMINARY SCOREBOARD';
+  if(!allPreliminaryComplete()){host.innerHTML='<div class="reveal-gate"><span class="eyebrow">SEASON '+getActiveSeason()+'</span><h2>Overall Preliminary Scoreboard</h2><p>Complete all 15 challenges before the overall rankings are available.</p><button class="gold-button" id="goToChallenges">OPEN PRELIMINARY CHALLENGES</button></div>';document.getElementById('goToChallenges').addEventListener('click',()=>showPage('Preliminary Challenges'));return;}
+  if(!window.UMOWSeasonStore.get('preliminary_scoreboard_revealed',false)){host.innerHTML='<div class="reveal-gate"><span class="eyebrow">SEASON '+getActiveSeason()+' • RESULTS LOCKED</span><h2>Overall Preliminary Scoreboard</h2><p>The 15-challenge rankings are ready but hidden. Click below when you are ready to view them.</p><button class="gold-button" id="revealPrelimScoreboard">REVEAL SCOREBOARD</button></div>';document.getElementById('revealPrelimScoreboard').addEventListener('click',()=>{window.UMOWSeasonStore.set('preliminary_scoreboard_revealed',true);renderOverallPreliminaryScoreboard();});return;}
+  const people=await getContestants(),scores=getPreliminaryScores();
+  const rows=people.map(person=>{const averages=Array.from({length:15},(_,i)=>averageScores(scores[i]?.[person.id]||[]));return{person,average:averages.every(x=>x!==null)?averages.reduce((a,b)=>a+b,0)/15:null};}).sort((a,b)=>(b.average??-1)-(a.average??-1));
+  host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL PRELIMINARY RANKING</div><h2>Overall Preliminary Scoreboard</h2><p class="score-instructions">Overall average = sum of 15 challenge averages divided by 15. Public votes are not included.</p><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>OVERALL AVERAGE</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(row.person.name)+'</td><td>'+escapeHTML((row.person.country||'').toUpperCase())+'</td><td>'+(row.average===null?'—':row.average.toFixed(2))+'</td></tr>').join('')+'</tbody></table></div></div>';
+}
+function calculateMinorAwards(people) {
+  const scores=getPreliminaryScores(),config=getPreliminaryConfig(),results=[];
+  for(let j=0;j<15;j++){
+    const candidates=people.map(person=>{const vals=Array.from({length:15},(_,i)=>scores[i]?.[person.id]?.[j]).filter(v=>Number.isFinite(v));return{person,average:vals.length===15?vals.reduce((a,b)=>a+b,0)/15:null,best:vals.length?Math.max(...vals):null};}).filter(x=>x.average!==null);
+    candidates.sort((a,b)=>b.average-a.average||b.best-a.best);
+    if(candidates.length){const top=candidates[0],winners=candidates.filter(x=>Math.abs(x.average-top.average)<1e-9&&Math.abs(x.best-top.best)<1e-9);results.push({type:'JUDGE',title:'MR. '+preliminaryJudges[j],winners:winners.map(x=>x.person),average:top.average});}
+  }
+  for(let i=0;i<15;i++){
+    const candidates=people.map(person=>({person,average:averageScores(scores[i]?.[person.id]||[])})).filter(x=>x.average!==null).sort((a,b)=>b.average-a.average);
+    if(candidates.length){const top=candidates[0],winners=candidates.filter(x=>Math.abs(x.average-top.average)<1e-9);results.push({type:'CHALLENGE',title:awardTitleFor(config[i]),challenge:config[i].name,winners:winners.map(x=>x.person),average:top.average});}
+  }
+  return results;
+}
+async function renderAwardsGallery() {
+  const host=document.querySelector('.workspace-panel');
+  panelTitle.textContent='AWARDS GALLERY';
+  if(!allPreliminaryComplete()){host.innerHTML='<div class="reveal-gate"><span class="eyebrow">PRELIMINARY MINOR AWARDS</span><h2>30 Minor Awards</h2><p>Complete all 15 challenges before the preliminary awardees can be determined.</p><button class="gold-button" id="goToChallenges">OPEN PRELIMINARY CHALLENGES</button></div>';document.getElementById('goToChallenges').addEventListener('click',()=>showPage('Preliminary Challenges'));return;}
+  if(!window.UMOWSeasonStore.get('preliminary_awards_revealed',false)){host.innerHTML='<div class="reveal-gate"><span class="eyebrow">SEASON '+getActiveSeason()+' • AWARDEES LOCKED</span><h2>Preliminary Minor Awards</h2><p>All 30 awardees have been calculated. They remain hidden until you choose to reveal them.</p><button class="gold-button" id="revealPrelimAwards">REVEAL 30 MINOR AWARDS</button></div>';document.getElementById('revealPrelimAwards').addEventListener('click',()=>{window.UMOWSeasonStore.set('preliminary_awards_revealed',true);renderAwardsGallery();});return;}
+  const people=await getContestants(),awards=calculateMinorAwards(people);
+  host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • 30 PRELIMINARY MINOR AWARDS</div><h2>Preliminary Minor Awards</h2><div class="minor-award-grid">'+awards.map(award=>'<article class="minor-award-card"><span>'+escapeHTML(award.type==='JUDGE'?'JUDGE-SPONSORED AWARD':'CHALLENGE AWARD')+'</span><h3>'+escapeHTML(award.title)+'</h3>'+(award.challenge?'<small>'+escapeHTML(award.challenge)+'</small>':'')+'<div class="minor-award-winners">'+award.winners.map(person=>'<strong>'+escapeHTML(person.name)+'</strong><em>'+escapeHTML((person.country||'').toUpperCase())+'</em>').join('')+'</div><b class="award-average">'+award.average.toFixed(2)+' AVERAGE</b></article>').join('')+'</div></div>';
+}
+async function renderPublicVoting() {
+  const host=document.querySelector('.workspace-panel'),runs=getPreliminaryRuns();
+  panelTitle.textContent='PUBLIC VOTING';
+  if(!Object.keys(runs).length){host.innerHTML='<div class="reveal-gate"><h2>Public Voting Simulation</h2><p>Votes are added automatically each time a preliminary challenge is run.</p><button class="gold-button" id="goToChallenges">OPEN PRELIMINARY CHALLENGES</button></div>';document.getElementById('goToChallenges').addEventListener('click',()=>showPage('Preliminary Challenges'));return;}
+  if(!window.UMOWSeasonStore.get('public_voting_revealed',false)){host.innerHTML='<div class="reveal-gate"><span class="eyebrow">SEASON '+getActiveSeason()+' • VOTING RESULTS LOCKED</span><h2>Public Voting</h2><p>'+Object.keys(runs).length+' voting rounds completed. Vote totals are hidden until you choose to reveal them.</p><button class="gold-button" id="revealPublicVotes">REVEAL VOTING TOTALS</button></div>';document.getElementById('revealPublicVotes').addEventListener('click',()=>{window.UMOWSeasonStore.set('public_voting_revealed',true);renderPublicVoting();});return;}
+  const people=await getContestants(),votes=getPublicVotes(),rows=people.map(person=>({person,votes:votes[person.id]||0})).sort((a,b)=>b.votes-a.votes);
+  host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • '+Object.keys(runs).length+' VOTING ROUNDS</div><h2>Public Voting Results</h2><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>TOTAL VOTES</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(row.person.name)+'</td><td>'+escapeHTML((row.person.country||'').toUpperCase())+'</td><td>'+row.votes.toLocaleString()+'</td></tr>').join('')+'</tbody></table></div></div>';
+}
 const descriptions = {
   'Registration':'Create and manage contestant profiles for the selected season.',
   'Contestants':'Browse, edit and organize the selected season’s contestant roster.',
   'Preliminary Challenges':'Manage the 15 official challenge titles and linked awards.',
-  'Scoreboard':'Open an individual scoreboard for each of the 15 preliminary challenges.',
+  'Scoreboard':'Reveal the overall preliminary ranking after all 15 challenges are complete.',
   'Public Voting':'Manage public voting and the People’s Choice result.',
-  'Awards Gallery':'Browse and organize minor, major and special award galleries.',
+  'Awards Gallery':'Reveal the 30 preliminary minor awardees after all challenges are complete.',
   'Finals Night':'Control the complete Grand Finals Night sequence.',
   'Awarding Ceremony':'Prepare the opening awarding ceremony.',
   'Minor Awards Announcement':'Manage minor award announcements and recipients.',
@@ -227,7 +263,9 @@ function showPage(pageName) {
     panelTitle.textContent = pageName + ' workspace';
     panelText.textContent = (descriptions[pageName] || 'This module is part of the new UMW foundation.') + ' Active workspace: Season ' + getActiveSeason() + '.';
     if (pageName === 'Preliminary Challenges') renderPreliminaryChallenges();
-    else if (pageName === 'Scoreboard') renderPreliminaryChallenges();
+    else if (pageName === 'Scoreboard') renderOverallPreliminaryScoreboard();
+    else if (pageName === 'Awards Gallery') renderAwardsGallery();
+    else if (pageName === 'Public Voting') renderPublicVoting();
     if (pageName === 'Start New Season') {
       panelText.textContent = 'Latest season: Season ' + getCurrentSeason() + '. Starting the next season creates a separate workspace. Previous season records remain untouched.';
       let action = document.getElementById('startSeasonAction');
