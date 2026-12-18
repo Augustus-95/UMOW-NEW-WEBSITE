@@ -1074,6 +1074,17 @@ async function renderCrownKingsGallery(){
   let box=document.getElementById('crownKingsLightbox');if(!box){box=document.createElement('div');box.id='crownKingsLightbox';box.className='finalist-archive-lightbox';box.innerHTML='<button type="button" aria-label="Close enlarged photo">×</button><img alt=""><p></p>';document.body.appendChild(box);const close=()=>{box.hidden=true;box.querySelector('img').src='';};box.querySelector('button').addEventListener('click',close);box.addEventListener('click',e=>{if(e.target===box)close();});}box.querySelector('img').src=img.src;box.querySelector('img').alt=img.alt;box.querySelector('p').textContent=img.alt;box.hidden=false;
  }));
 }
+
+async function renderHallOfFame(){
+ const host=document.querySelector('.workspace-panel');panelTitle.textContent='HALL OF FAME';
+ const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
+ if(!rows.length){host.innerHTML='<div class="reveal-gate"><h2>Hall of Fame</h2><p>The champion profile will appear here after the Grand Finals results are complete.</p><button class="gold-button" id="openHallFinals">OPEN FINALS SCOREBOARD</button></div>';document.getElementById('openHallFinals').addEventListener('click',()=>showPage('Finals Scoreboard'));return;}
+ const champion=rows[0].person,key=getActiveSeason()+'|crown-kings-photo|'+champion.id;
+ const [saved,formal]=await Promise.all([swimwearDBRequest('readonly',store=>store.get(key)),getFormalPhoto(champion.id)]);
+ const src=saved?.dataUrl||formal?.dataUrl||(champion.photo?photoURL(champion.photo):'');
+ host.innerHTML='<div class="hall-of-fame-page"><header class="hall-of-fame-heading"><span>SEASON '+getActiveSeason()+' • GRAND FINALS CHAMPION</span><h2>HALL OF FAME</h2></header><article class="hall-of-fame-card"><div class="hall-of-fame-photo">'+(src?'<img src="'+src+'" alt="'+escapeHTML(champion.name)+'">':'<span>CHAMPION PHOTO</span>')+'</div><div class="hall-of-fame-identity"><h3>'+escapeHTML(champion.name)+'</h3><p>'+escapeHTML((champion.country||'').toUpperCase())+'</p></div></article></div>';
+ host.querySelector('.hall-of-fame-photo img')?.addEventListener('click',()=>{const img=host.querySelector('.hall-of-fame-photo img');let box=document.getElementById('hallOfFameLightbox');if(!box){box=document.createElement('div');box.id='hallOfFameLightbox';box.className='finalist-archive-lightbox';box.innerHTML='<button type="button" aria-label="Close enlarged photo">×</button><img alt=""><p></p>';document.body.appendChild(box);const close=()=>{box.hidden=true;box.querySelector('img').src='';};box.querySelector('button').addEventListener('click',close);box.addEventListener('click',e=>{if(e.target===box)close();});}box.querySelector('img').src=img.src;box.querySelector('img').alt=img.alt;box.querySelector('p').textContent=champion.name+' — '+(champion.country||'');box.hidden=false;});
+}
 function showPage(pageName) {
   localStorage.setItem('umow_last_open_page', pageName);
   const isHome = pageName === 'Home';
@@ -1094,6 +1105,7 @@ function showPage(pageName) {
     else if (pageName === 'Finalists Gallery') renderFinalistsGallery();
     else if (pageName === "King's Gallery") renderKingsGallery();
     else if (pageName === 'Crown Kings Gallery') renderCrownKingsGallery();
+    else if (pageName === 'Hall of Fame') renderHallOfFame();
     else if (pageName === 'Minor Awards Announcement') renderAwardCeremony('Minor');
     else if (pageName === 'Major Awards Announcement') renderAwardCeremony('Major');
     else if (pageName === 'Top 35 / 36 Announcement') renderTop35Announcement();
