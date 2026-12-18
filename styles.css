@@ -367,7 +367,7 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .swimwear-feedback{min-height:16px;color:#f0c47c;font-size:11px}
 .swimwear-gallery-section{margin-top:34px;padding-top:24px;border-top:1px solid var(--line)}
 .swimwear-gallery-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
-.swimwear-gallery-grid.count-36{grid-template-columns:repeat(6,minmax(0,1fr))}
+.swimwear-gallery-grid.count-36{grid-template-columns:repeat(4,minmax(0,1fr))}
 .swimwear-gallery-card{min-width:0;display:flex;flex-direction:column;gap:6px;text-align:center;color:#f3ead5;font-size:11px}
 .swimwear-gallery-photo{width:100%;aspect-ratio:3/4;overflow:hidden;border:2px solid rgba(198,163,93,.75);border-radius:6px;background:#071426;display:grid;place-items:center;color:#8796a8;font:700 8px Montserrat,sans-serif;letter-spacing:.7px}
 .swimwear-gallery-photo img{width:100%;height:100%;display:block;object-fit:cover}
@@ -377,5 +377,5 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .swimwear-gallery-card.is-scored .swimwear-gallery-photo{border-color:#e0c47d}
 .swimwear-complete{text-align:center;padding:35px 20px;border:1px solid var(--line);border-radius:10px;background:rgba(4,15,29,.6)}
 .swimwear-complete h2{color:var(--gold2);font-family:Cinzel,serif}
-@media(min-width:700px) and (max-width:1100px){.swimwear-gallery-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}.swimwear-gallery-grid.count-36{grid-template-columns:repeat(6,minmax(0,1fr))}.swimwear-gallery-card{font-size:10px}}
+@media(min-width:700px) and (max-width:1100px){.swimwear-gallery-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}.swimwear-gallery-grid.count-36{grid-template-columns:repeat(4,minmax(0,1fr))}.swimwear-gallery-card{font-size:10px}}
 @media(max-width:699px){.swimwear-studio-heading,.swimwear-gallery-heading{align-items:flex-start;flex-direction:column}.swimwear-gallery-grid,.swimwear-gallery-grid.count-36{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.swimwear-gallery-card{font-size:10px}}
