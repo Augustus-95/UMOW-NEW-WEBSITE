@@ -25,7 +25,7 @@ window.UMOWSeasonStore = {
 };
 
 const DB_NAME = 'umow_contestant_database';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 function openContestantDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -37,6 +37,10 @@ function openContestantDB() {
       }
       if (!db.objectStoreNames.contains('majorAwardPhotos')) {
         const photos = db.createObjectStore('majorAwardPhotos', { keyPath: 'id' });
+        photos.createIndex('season', 'season', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('swimwearPhotos')) {
+        const photos = db.createObjectStore('swimwearPhotos', { keyPath: 'id' });
         photos.createIndex('season', 'season', { unique: false });
       }
     };
@@ -386,6 +390,75 @@ async function renderPublicVoting() {
   const people=await getContestants(),votes=getPublicVotes(),rows=people.map(person=>({person,votes:votes[person.id]||0})).sort((a,b)=>b.votes-a.votes);
   host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • '+Object.keys(runs).length+' VOTING ROUNDS</div><h2>Public Voting Results</h2><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>TOTAL VOTES</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(row.person.name)+'</td><td>'+escapeHTML((row.person.country||'').toUpperCase())+'</td><td>'+row.votes.toLocaleString()+'</td></tr>').join('')+'</tbody></table></div></div>';
 }
+function swimwearDBRequest(mode,operation){
+  return openContestantDB().then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('swimwearPhotos',mode),store=tx.objectStore('swimwearPhotos');
+    let request;try{request=operation(store);}catch(error){db.close();reject(error);return;}
+    tx.oncomplete=()=>{db.close();resolve(request?.result);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+  }));
+}
+function swimwearPhotoId(personId){return getActiveSeason()+'|'+personId;}
+async function getSwimwearPhoto(personId){return swimwearDBRequest('readonly',store=>store.get(swimwearPhotoId(personId)));}
+async function saveSwimwearPhoto(personId,dataUrl){
+  return swimwearDBRequest('readwrite',store=>store.put({id:swimwearPhotoId(personId),season:getActiveSeason(),contestantId:personId,dataUrl,updatedAt:Date.now()}));
+}
+async function getSwimwearFinalists(){
+  const people=await getContestants(),scores=getPreliminaryScores(),votes=getPublicVotes();
+  const ranked=people.map(person=>{
+    const averages=Array.from({length:15},(_,i)=>averageScores(scores[i]?.[person.id]||[]));
+    return {person,average:averages.every(value=>value!==null)?averages.reduce((a,b)=>a+b,0)/15:null,votes:Number(votes[person.id]||0)};
+  }).filter(row=>row.average!==null).sort((a,b)=>b.average-a.average||a.person.name.localeCompare(b.person.name));
+  const top35=ranked.slice(0,35),topIds=new Set(top35.map(row=>row.person.id));
+  const choice=[...ranked].sort((a,b)=>b.votes-a.votes||b.average-a.average||a.person.name.localeCompare(b.person.name))[0]||null;
+  const wildcard=choice&&!topIds.has(choice.person.id)?choice:null;
+  return [...top35,...(wildcard?[wildcard]:[])].map(row=>row.person);
+}
+function getSwimwearState(){return window.UMOWSeasonStore.get('swimwear_competition_state',{index:0,completed:false});}
+function setSwimwearState(state){window.UMOWSeasonStore.set('swimwear_competition_state',state);}
+function swimwearJudgeScore(personId,judgeIndex){return scoreFor(getActiveSeason(),personId,20,judgeIndex);}
+async function renderSwimwearStudio(){
+  const host=document.querySelector('.workspace-panel');panelTitle.textContent='SWIMWEAR COMPETITION STUDIO';
+  if(!allPreliminaryComplete()){
+    host.innerHTML='<div class="reveal-gate"><h2>Swimwear Competition</h2><p>Complete the preliminary stage and Top 35 / wildcard qualification before starting Swimwear.</p><button class="gold-button" id="swimwearPrerequisite">OPEN TOP 35 ANNOUNCEMENT</button></div>';
+    document.getElementById('swimwearPrerequisite').addEventListener('click',()=>showPage('Top 35 / 36 Announcement'));return;
+  }
+  const finalists=await getSwimwearFinalists(),state=getSwimwearState(),saved=window.UMOWSeasonStore.get('swimwear_final_scores',{});
+  window.UMOWSeasonStore.set('swimwear_finalist_ids',finalists.map(person=>person.id));
+  if(!finalists.length){host.innerHTML='<div class="reveal-gate"><h2>No qualified contestants</h2><p>There are no eligible Top 35 contestants yet.</p></div>';return;}
+  if(state.index>=finalists.length&&!state.completed){setSwimwearState({...state,index:finalists.length,completed:true});return renderSwimwearStudio();}
+  const gallery=await Promise.all(finalists.map(async person=>({person,photo:await getSwimwearPhoto(person.id),score:saved[person.id]||null})));
+  const current=state.completed?null:finalists[state.index];
+  const currentPhoto=current?await getSwimwearPhoto(current.id):null;
+  const completedCount=finalists.filter(person=>!!saved[person.id]).length;
+  host.innerHTML='<div class="swimwear-studio"><div class="eyebrow">SEASON '+getActiveSeason()+' • '+finalists.length+' QUALIFIED CONTESTANTS • 16-JUDGE PANEL</div><div class="swimwear-studio-heading"><div><h2>SWIMWEAR COMPETITION</h2><p>Director, upload the contestant photo and enter your score. The other 15 judges are simulated when you advance.</p></div><div class="swimwear-progress-count">'+completedCount+' / '+finalists.length+' SCORED</div></div>'+(state.completed?'<section class="swimwear-complete"><span class="ceremony-crown">♛</span><h2>SWIMWEAR COMPETITION COMPLETED</h2><p>All '+finalists.length+' contestants have a saved photo and 16-judge score.</p><button class="outline-button" id="openSwimwearScoreboard">VIEW SWIMWEAR SCOREBOARD</button></section>':'<section class="swimwear-center-stage"><div class="swimwear-current-meta"><span>CONTESTANT '+(state.index+1)+' OF '+finalists.length+'</span><span>'+escapeHTML((current.country||'').toUpperCase())+'</span></div><h2>'+escapeHTML(current.name)+'</h2><div class="swimwear-main-frame" id="swimwearMainFrame">'+(currentPhoto?'<img src="'+currentPhoto.dataUrl+'" alt="'+escapeHTML(current.name)+' swimwear photo">':'<div class="swimwear-photo-placeholder"><span>♛</span><strong>CONTESTANT PHOTO</strong><small>Upload the official swimwear competition photo</small></div>')+'</div><div class="swimwear-upload-row"><label class="outline-button swimwear-upload-label" for="swimwearPhotoInput">'+(currentPhoto?'REPLACE SWIMWEAR PHOTO':'UPLOAD SWIMWEAR PHOTO')+'<input id="swimwearPhotoInput" type="file" accept="image/*"></label></div><div class="swimwear-director-score"><label for="swimwearDirectorScore">DIRECTOR\'S SCORE — JUDGE 16</label><input id="swimwearDirectorScore" type="number" min="0" max="100" step="0.01" placeholder="Enter score (0–100)" value="'+(saved[current.id]?.directorScore??'')+'"><small>Your score is equally weighted with the other 15 judges.</small></div><button class="gold-button swimwear-next" id="nextSwimwearContestant">'+(state.index===finalists.length-1?'SAVE & FINISH COMPETITION':'SAVE SCORE & NEXT CONTESTANT')+'</button><p class="swimwear-feedback" id="swimwearFeedback" role="status"></p></section>')+'<section class="swimwear-gallery-section"><div class="swimwear-gallery-heading"><div><span class="eyebrow">OFFICIAL SWIMWEAR PHOTOS</span><h2>CONTESTANT GALLERY</h2></div><strong>'+finalists.length+' CONTESTANTS</strong></div><div class="swimwear-gallery-grid count-'+finalists.length+'">'+gallery.map((item,index)=>'<article class="swimwear-gallery-card '+(item.score?'is-scored':'')+'"><div class="swimwear-gallery-photo">'+(item.photo?'<img src="'+item.photo.dataUrl+'" alt="'+escapeHTML(item.person.name)+' swimwear photo">':'<span>PHOTO PENDING</span>')+'</div><b>'+(index+1)+'. '+escapeHTML(item.person.name)+'</b><small>'+escapeHTML((item.person.country||'').toUpperCase())+'</small>'+(item.score?'<em>AVERAGE '+Number(item.score.average).toFixed(2)+'</em>':'<em>AWAITING SCORE</em>')+'</article>').join('')+'</div></section></div>';
+  if(state.completed){document.getElementById('openSwimwearScoreboard').addEventListener('click',()=>showPage('Swimwear Scoreboard'));return;}
+  document.getElementById('swimwearPhotoInput').addEventListener('change',async event=>{
+    const file=event.target.files?.[0];if(!file)return;
+    if(!file.type.startsWith('image/')){alert('Please choose an image file.');return;}
+    const reader=new FileReader();reader.onload=async()=>{await saveSwimwearPhoto(current.id,String(reader.result));renderSwimwearStudio();};reader.readAsDataURL(file);
+  });
+  document.getElementById('nextSwimwearContestant').addEventListener('click',async()=>{
+    const feedback=document.getElementById('swimwearFeedback'),director=Number(document.getElementById('swimwearDirectorScore').value),photo=await getSwimwearPhoto(current.id);
+    if(!photo){feedback.textContent='Please upload this contestant’s swimwear photo first.';return;}
+    if(!Number.isFinite(director)||director<0||director>100){feedback.textContent='Enter a valid Director score from 0 to 100.';return;}
+    if(saved[current.id]){feedback.textContent='This contestant already has a saved score. Existing scores are protected.';return;}
+    const judges=Array.from({length:15},(_,i)=>swimwearJudgeScore(current.id,i));
+    const allScores=[...judges,director],average=allScores.reduce((sum,value)=>sum+value,0)/16;
+    saved[current.id]={contestantId:current.id,name:current.name,country:current.country,judgeScores:judges,directorScore:director,allScores,average,photoId:swimwearPhotoId(current.id),savedAt:Date.now()};
+    window.UMOWSeasonStore.set('swimwear_final_scores',saved);
+    const next=state.index+1;setSwimwearState(next>=finalists.length?{...state,index:next,completed:true}:{...state,index:next,completed:false});
+    renderSwimwearStudio();
+  });
+}
+function renderSwimwearScoreboard(){
+  const host=document.querySelector('.workspace-panel');panelTitle.textContent='SWIMWEAR SCOREBOARD';
+  const results=window.UMOWSeasonStore.get('swimwear_final_scores',{});
+  const people=window.UMOWSeasonStore.get('swimwear_finalist_ids',[]);
+  const rows=people.map(id=>results[id]).filter(Boolean).sort((a,b)=>b.average-a.average);
+  host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • 16 JUDGES • DIRECTOR IS JUDGE 16</div><h2>Swimwear Scoreboard</h2><p class="score-instructions">Each average is the equally weighted total of 15 simulated judges and the Director’s manual score, divided by 16.</p><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>15 JUDGES</th><th>DIRECTOR (16)</th><th>FINAL AVERAGE</th></tr></thead><tbody>'+rows.map((row,index)=>'<tr><td>'+(index+1)+'</td><td>'+escapeHTML(row.name)+'</td><td>'+escapeHTML((row.country||'').toUpperCase())+'</td><td>'+row.judgeScores.reduce((sum,value)=>sum+value,0).toFixed(2)+'</td><td>'+Number(row.directorScore).toFixed(2)+'</td><td>'+Number(row.average).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div></div>';
+}
 function renderSwimwearIntroduction(){
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent='SWIMWEAR COMPETITION';
@@ -532,6 +605,8 @@ function showPage(pageName) {
     else if (pageName === 'Public Voting') renderPublicVoting();
     else if (pageName === 'People\'s Choice Announcement') renderPeoplesChoiceAnnouncement();
     if (pageName === 'Swimwear Introduction') renderSwimwearIntroduction();
+    else if (pageName === 'Swimwear Studio') renderSwimwearStudio();
+    else if (pageName === 'Swimwear Scoreboard') renderSwimwearScoreboard();
     if (pageName === 'Start New Season') {
       panelText.textContent = 'Latest season: Season ' + getCurrentSeason() + '. Starting the next season creates a separate workspace. Previous season records remain untouched.';
       let action = document.getElementById('startSeasonAction');
