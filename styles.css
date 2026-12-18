@@ -190,3 +190,13 @@
 .award-gallery-empty>span{font-size:35px;color:var(--gold)}
 .award-gallery-empty strong{font:600 11px Montserrat,sans-serif;color:var(--gold2);letter-spacing:1px}
 .award-gallery-empty small{font-size:11px;color:var(--muted)}
+
+/* Contestant roster search */
+.roster-search{display:flex;align-items:center;gap:10px;margin:18px 0 5px;padding:0 14px;min-height:48px;border:1px solid var(--line);border-radius:7px;background:rgba(4,15,29,.68);color:var(--gold2)}
+.roster-search>span{font-size:25px;line-height:1}
+.roster-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#f3f0e8;font:500 12px Montserrat,sans-serif;padding:13px 0}
+.roster-search input::placeholder{color:#8290a2}
+.roster-search button{border:0;background:transparent;color:var(--gold2);font:600 9px Montserrat,sans-serif;letter-spacing:1px;cursor:pointer}
+.roster-search button[hidden]{display:none}
+.roster-search-status{min-height:15px;margin:5px 0 12px;color:var(--gold2);font:600 9px Montserrat,sans-serif;letter-spacing:1px}
+@media(max-width:600px){.roster-search{margin-top:14px}.roster-search input{font-size:11px}}
