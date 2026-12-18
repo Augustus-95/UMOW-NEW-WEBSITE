@@ -932,6 +932,51 @@ const descriptions = {
   'Season\'s Archive':'Browse previous seasons without changing their saved records.',
   'Start New Season':'Create the next season while keeping previous season records separate.'
 };
+
+async function renderFinalistsGallery(){
+ const host=document.querySelector('.workspace-panel');panelTitle.textContent='FINALISTS GALLERY';
+ const progress=window.UMOWSeasonStore.get('final_placement_announcement_progress',{});
+ const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
+ if(rows.length!==7||!progress.complete){
+  host.innerHTML='<div class="reveal-gate"><h2>Finalists Gallery</h2><p>Complete the Final Placement Announcement first. This archive presents 2nd through 7th place. The Ultimate Man of the World winner has a separate gallery.</p><button class="gold-button" id="openPlacementsForGallery">OPEN PLACEMENT RESULTS</button></div>';
+  document.getElementById('openPlacementsForGallery').addEventListener('click',()=>showPage('Placement Results'));return;
+ }
+ const people=await getContestants(),byId=new Map(people.map(p=>[p.id,p]));
+ const minor=calculateMinorAwards(people),major=majorAwardResults()?.entries||[];
+ const votes=getPublicVotes(),pc=people.map(p=>({p,v:Number(votes[p.id]||0)})).sort((a,b)=>b.v-a.v)[0];
+ const swimRows=Object.values(window.UMOWSeasonStore.get('swimwear_final_scores',{})).filter(x=>x&&Number.isFinite(Number(x.average))).sort((a,b)=>Number(b.average)-Number(a.average));
+ const formalIds=window.UMOWSeasonStore.get('formal_finalist_ids',[]),formalScores=window.UMOWSeasonStore.get('formal_final_scores',{});
+ const formalRows=formalIds.map(id=>formalScores[id]).filter(x=>x&&Number.isFinite(Number(x.average))).sort((a,b)=>Number(b.average)-Number(a.average));
+ const directorRows=getDirectorChoiceWinner(rows);
+ const specials=[];
+ if(pc?.v>0)specials.push({id:pc.p.id,title:"PEOPLE'S CHOICE AWARDEE"});
+ if(swimRows[0])specials.push({id:swimRows[0].contestantId,title:'SWIMWEAR EXCELLENCE'});
+ if(formalRows[0])specials.push({id:formalRows[0].contestantId,title:'FORMAL EXCELLENCE'});
+ directorRows.forEach(x=>specials.push({id:x.id,title:"DIRECTOR'S CHOICE"}));
+ const awardMap=new Map();
+ const addAward=(id,title)=>{if(!id||!title)return;if(!awardMap.has(id))awardMap.set(id,[]);if(!awardMap.get(id).includes(title))awardMap.get(id).push(title);};
+ minor.forEach(a=>a.winners.forEach(p=>addAward(p.id,a.title)));
+ major.forEach(a=>addAward(a.contestantId,a.title));
+ specials.forEach(a=>addAward(a.id,a.title));
+ const photoKey=id=>getActiveSeason()+'|finalist-gallery-original|'+id;
+ const loadOriginal=async person=>{const saved=await swimwearDBRequest('readonly',store=>store.get(photoKey(person.id)));return saved?.dataUrl||null;};
+ const cards=rows.slice(1,7);
+ const cardHtml=[];
+ for(let i=0;i<cards.length;i++){
+  const r=cards[i],p=r.person,rank=i+2,sw=await getSwimwearPhoto(p.id),fw=await getFormalPhoto(p.id),original=await loadOriginal(p),awards=awardMap.get(p.id)||[];
+  const frameClass=rank>=6?'finalist-normal-frame':'finalist-silver-frame';
+  const photo=(src,label,slot)=>'<div class="finalist-gallery-photo '+frameClass+'"><div class="finalist-gallery-crown">♛</div><div class="finalist-gallery-img">'+(src?'<img src="'+src+'" alt="'+escapeHTML(p.name)+' — '+label+'">':'<span class="finalist-gallery-empty">PHOTO NOT AVAILABLE</span>')+'</div><div class="finalist-gallery-photo-label">'+label+'</div>'+(slot==='original'?'<label class="finalist-upload-control">UPLOAD / REPLACE<input type="file" accept="image/*" data-finalist-upload="'+escapeHTML(p.id)+'"></label>':'')+'</div>';
+  const originalSrc=original|| (p.photo?photoURL(p.photo):'');
+  cardHtml.push('<article class="finalist-profile-card"><header class="finalist-profile-banner"><span class="eyebrow">OFFICIAL FINAL PLACEMENT • '+(rank===2?'1ST RUNNER-UP':rank===3?'2ND RUNNER-UP':rank+'TH PLACE')+'</span><h2>'+escapeHTML(p.name)+'</h2><p>'+escapeHTML((p.country||'').toUpperCase())+'</p></header><div class="finalist-gallery-photos">'+photo(originalSrc,'ORIGINAL PORTRAIT','original')+photo(sw?.dataUrl||'','SWIMWEAR PHOTO','swimwear')+photo(fw?.dataUrl||'','FORMAL WEAR PHOTO','formal')+'</div>'+(awards.length?'<section class="finalist-awards-strip"><span class="eyebrow">AWARDS &amp; ACHIEVEMENTS</span><div class="finalist-award-list">'+awards.map(a=>'<span class="finalist-award-pill">'+escapeHTML(a)+'</span>').join('')+'</div></section>':'')+'</article>');
+ }
+ host.innerHTML='<div class="finalists-archive"><div class="eyebrow">ULTIMATE MAN OF THE WORLD • SEASON '+getActiveSeason()+'</div><h2>FINALISTS GALLERY</h2><p class="score-instructions">The six official finalists from 1st Runner-Up through 7th Place. The reigning titleholder is celebrated separately in the King’s Gallery.</p><div class="finalists-archive-grid">'+cardHtml.join('')+'</div></div>';
+ host.querySelectorAll('[data-finalist-upload]').forEach(input=>input.addEventListener('change',async event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  if(!file.type.startsWith('image/')){alert('Please choose an image file.');return;}
+  const reader=new FileReader();reader.onload=async()=>{await swimwearDBRequest('readwrite',store=>store.put({id:photoKey(input.dataset.finalistUpload),season:getActiveSeason(),contestantId:input.dataset.finalistUpload,dataUrl:reader.result,updatedAt:Date.now(),kind:'finalist-gallery-original'}));renderFinalistsGallery();};reader.readAsDataURL(file);
+ }));
+}
+
 function showPage(pageName) {
   localStorage.setItem('umow_last_open_page', pageName);
   const isHome = pageName === 'Home';
@@ -949,6 +994,7 @@ function showPage(pageName) {
     if (pageName === 'Preliminary Challenges') renderPreliminaryChallenges();
     else if (pageName === 'Scoreboard') renderOverallPreliminaryScoreboard();
     else if (pageName === 'Awards Gallery') renderAwardsGallery();
+    else if (pageName === 'Finalists Gallery') renderFinalistsGallery();
     else if (pageName === 'Minor Awards Announcement') renderAwardCeremony('Minor');
     else if (pageName === 'Major Awards Announcement') renderAwardCeremony('Major');
     else if (pageName === 'Top 35 / 36 Announcement') renderTop35Announcement();
