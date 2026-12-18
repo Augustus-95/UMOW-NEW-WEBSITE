@@ -621,7 +621,7 @@ async function renderTop15Announcement(){
   const openTop15Photo=(id,name)=>{
     const src=photoMap.get(id);if(!src)return;
     let lightbox=document.getElementById('top15PhotoLightbox');
-    if(!lightbox){lightbox=document.createElement('div');lightbox.id='top15PhotoLightbox';lightbox.className='major-photo-lightbox';lightbox.innerHTML='<div class="major-photo-lightbox-content"><button type="button" class="major-photo-lightbox-close" aria-label="Close">×</button><img alt=""><p></p></div>';document.body.appendChild(lightbox);lightbox.addEventListener('click',event=>{if(event.target===lightbox||event.target.closest('.major-photo-lightbox-close'))lightbox.classList.remove('open');});}
+    if(!lightbox){lightbox=document.createElement('div');lightbox.id='top15PhotoLightbox';lightbox.className='major-photo-lightbox';lightbox.innerHTML='<div class="major-photo-lightbox-content"><button type="button" class="major-photo-lightbox-close" aria-label="Close photo">×</button><img alt=""><p></p></div>';document.body.appendChild(lightbox);const closeTop15=()=>lightbox.classList.remove('open');lightbox.querySelector('.major-photo-lightbox-close').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();closeTop15();});lightbox.addEventListener('click',event=>{if(event.target===lightbox)closeTop15();});}
     lightbox.querySelector('img').src=src;lightbox.querySelector('img').alt=name+' swimwear photo';lightbox.querySelector('p').textContent=name;lightbox.classList.add('open');
   };
   if(state.complete){
