@@ -273,3 +273,17 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .top35-announcement .ceremony-stage{max-width:980px;margin:0 auto}
 @media(min-width:700px) and (max-width:1100px){.top35-waiting{padding:22px}.top35-portrait-board{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.top35-board-card{font-size:10px}}
 @media(max-width:699px){.top35-waiting{padding:15px}.top35-portrait-board{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
+
+.congeniality-votes{margin:18px 0 26px;padding:18px;border:1px solid rgba(214,182,109,.4);border-radius:10px;background:rgba(4,15,29,.7)}
+.congeniality-votes h2,.congeniality-votes h3{color:var(--gold2);font-family:Cinzel,serif;margin:14px 0}
+.congeniality-votes h3{font-size:17px;margin-top:24px}
+.major-photo-view{padding:0;border:0;color:inherit;cursor:zoom-in}
+.major-photo-view:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+.major-photo-view img{transition:transform .2s ease}
+.major-photo-view:hover img{transform:scale(1.025)}
+.major-photo-lightbox[hidden]{display:none!important}
+.major-photo-lightbox{position:fixed;z-index:9999;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:rgba(1,7,15,.96)}
+.major-photo-lightbox img{max-width:min(90vw,620px);max-height:78vh;object-fit:contain;border:4px solid #c6a35d}
+.major-photo-lightbox button{align-self:flex-end;border:1px solid var(--gold);padding:10px 16px;background:#10243b;color:var(--gold2)}
+.major-photo-lightbox p{color:var(--gold2);text-align:center}
+@media(max-width:700px){.congeniality-votes{padding:12px}.major-photo-lightbox{padding:10px}.major-photo-lightbox img{max-width:94vw}}
