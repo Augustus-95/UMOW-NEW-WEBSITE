@@ -470,6 +470,47 @@ function renderSwimwearScoreboard(){
   const rows=people.map(id=>results[id]).filter(Boolean).sort((a,b)=>b.average-a.average);
   host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • 16 JUDGES • DIRECTOR IS JUDGE 16</div><h2>Swimwear Scoreboard</h2><p class="score-instructions">Each average is the equally weighted total of 15 simulated judges and the Director’s manual score, divided by 16.</p><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>15 JUDGES</th><th>DIRECTOR (16)</th><th>FINAL AVERAGE</th></tr></thead><tbody>'+rows.map((row,index)=>'<tr><td>'+(index+1)+'</td><td>'+escapeHTML(row.name)+'</td><td>'+escapeHTML((row.country||'').toUpperCase())+'</td><td>'+row.judgeScores.reduce((sum,value)=>sum+value,0).toFixed(2)+'</td><td>'+Number(row.directorScore).toFixed(2)+'</td><td>'+Number(row.average).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div></div>';
 }
+function formalPhotoId(id){return getActiveSeason()+'|formal|'+id;}
+async function getFormalPhoto(id){return swimwearDBRequest('readonly',store=>store.get(formalPhotoId(id)));}
+async function saveFormalPhoto(id,dataUrl){return swimwearDBRequest('readwrite',store=>store.put({id:formalPhotoId(id),season:getActiveSeason(),contestantId:id,dataUrl,updatedAt:Date.now(),competition:'formal'}));}
+function getFormalState(){return window.UMOWSeasonStore.get('formal_competition_state',{index:0,completed:false});}
+function setFormalState(state){window.UMOWSeasonStore.set('formal_competition_state',state);}
+function formalJudgeScore(id,index){return scoreFor(getActiveSeason(),id,21,index);}
+async function getFormalFinalists(){
+ const scores=window.UMOWSeasonStore.get('swimwear_final_scores',{});
+ return Object.values(scores).filter(row=>row&&Array.isArray(row.allScores)&&row.allScores.length===16).sort((a,b)=>b.average-a.average||a.name.localeCompare(b.name)).slice(0,15).map(row=>({id:row.contestantId,name:row.name,country:row.country}));
+}
+async function renderFormalWearStudio(){
+ const host=document.querySelector('.workspace-panel');panelTitle.textContent='FORMAL WEAR COMPETITION STUDIO';
+ const announcement=window.UMOWSeasonStore.get('top15_announcement_progress',{});
+ if(!announcement.complete){host.innerHTML='<div class="reveal-gate"><h2>Formal Wear Competition</h2><p>Complete the Top 15 announcement before starting Formal Wear.</p><button class="gold-button" id="formalPrerequisite">OPEN TOP 15 ANNOUNCEMENT</button></div>';document.getElementById('formalPrerequisite').addEventListener('click',()=>showPage('Top 15 Announcement'));return;}
+ const finalists=await getFormalFinalists(),state=getFormalState(),saved=window.UMOWSeasonStore.get('formal_final_scores',{});
+ if(finalists.length!==15){host.innerHTML='<div class="reveal-gate"><h2>Top 15 results unavailable</h2><p>All fifteen saved Swimwear finalists are required. Existing results remain unchanged.</p></div>';return;}
+ window.UMOWSeasonStore.set('formal_finalist_ids',finalists.map(p=>p.id));
+ if(state.index>=15&&!state.completed){setFormalState({...state,index:15,completed:true});return renderFormalWearStudio();}
+ const gallery=await Promise.all(finalists.map(async person=>({person,photo:await getFormalPhoto(person.id),score:saved[person.id]||null})));
+ const current=state.completed?null:finalists[state.index],photo=current?await getFormalPhoto(current.id):null,done=finalists.filter(p=>saved[p.id]).length;
+ host.innerHTML='<div class="swimwear-studio formalwear-studio"><div class="eyebrow">FORMAL WEAR COMPETITION • 15 FINALISTS • 16-JUDGE PANEL</div><div class="swimwear-studio-heading"><div><h2>FORMAL WEAR COMPETITION</h2><p>Upload the official formal wear photo and enter your Director score. The other 15 judges are simulated when you advance.</p></div><div class="swimwear-progress-count">'+done+' / 15 SCORED</div></div>'+(state.completed?'<section class="swimwear-complete"><span class="ceremony-crown">♛</span><h2>FORMAL WEAR COMPETITION COMPLETED</h2><p>All 15 finalists have saved photos and 16-judge scores.</p><button class="outline-button" id="openFormalScoreboard">VIEW FORMAL WEAR SCOREBOARD</button></section>':'<section class="swimwear-center-stage"><div class="swimwear-current-meta"><span>FINALIST '+(state.index+1)+' OF 15</span><span>'+escapeHTML((current.country||'').toUpperCase())+'</span></div><h2>'+escapeHTML(current.name)+'</h2><div class="swimwear-main-frame">'+(photo?'<img src="'+photo.dataUrl+'" alt="'+escapeHTML(current.name)+' formal wear photo">':'<div class="swimwear-photo-placeholder"><span>♛</span><strong>FORMAL WEAR PHOTO</strong><small>Upload the official competition photo</small></div>')+'</div><div class="swimwear-upload-row"><label class="outline-button swimwear-upload-label" for="formalPhotoInput">UPLOAD / REPLACE FORMAL WEAR PHOTO<input id="formalPhotoInput" type="file" accept="image/*"></label></div><div class="swimwear-director-score"><label for="formalDirectorScore">DIRECTOR SCORE — JUDGE 16</label><input id="formalDirectorScore" type="number" min="0" max="100" step="0.01" placeholder="Enter score (0–100)" value="'+(saved[current.id]?.directorScore??'')+'"><small>Your score is equally weighted with the other 15 judges.</small></div><button class="gold-button swimwear-next" id="nextFormalContestant">SAVE SCORE & NEXT FINALIST</button><p class="swimwear-feedback" id="formalFeedback" role="status"></p></section>')+'<section class="swimwear-gallery-section"><div class="swimwear-gallery-heading"><div><span class="eyebrow">OFFICIAL FORMAL WEAR PHOTOS</span><h2>TOP 15 FINALIST GALLERY</h2></div><strong>15 FINALISTS</strong></div><div class="swimwear-gallery-grid count-15">'+gallery.map((item,index)=>'<article class="swimwear-gallery-card '+(item.score?'is-scored':'')+'">'+(item.photo?'<button type="button" class="swimwear-gallery-photo" data-formal-view="'+escapeHTML(item.person.id)+'"><img src="'+item.photo.dataUrl+'" alt="'+escapeHTML(item.person.name)+' formal wear photo"></button>':'<div class="swimwear-gallery-photo"><span>PHOTO PENDING</span></div>')+'<b>'+(index+1)+'. '+escapeHTML(item.person.name)+'</b><small>'+escapeHTML((item.person.country||'').toUpperCase())+'</small></article>').join('')+'</div></section><div class="swimwear-photo-lightbox" id="formalPhotoLightbox" hidden><button type="button" id="closeFormalPhoto">CLOSE ✕</button><img id="formalPhotoLarge" alt=""><p id="formalPhotoCaption"></p></div></div>';
+ const lightbox=document.getElementById('formalPhotoLightbox'),close=()=>{lightbox.hidden=true;document.getElementById('formalPhotoLarge').src='';};
+ document.getElementById('closeFormalPhoto').addEventListener('click',close);lightbox.addEventListener('click',e=>{if(e.target===lightbox)close();});
+ host.querySelectorAll('[data-formal-view]').forEach(button=>button.addEventListener('click',()=>{const item=gallery.find(x=>x.person.id===button.dataset.formalView);if(!item?.photo)return;document.getElementById('formalPhotoLarge').src=item.photo.dataUrl;document.getElementById('formalPhotoCaption').textContent=item.person.name+' • '+(item.person.country||'').toUpperCase();lightbox.hidden=false;}));
+ if(state.completed){document.getElementById('openFormalScoreboard').addEventListener('click',()=>showPage('Formal Wear Scoreboard'));return;}
+ document.getElementById('formalPhotoInput').addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file.');return;}const reader=new FileReader();reader.onload=async()=>{await saveFormalPhoto(current.id,String(reader.result));renderFormalWearStudio();};reader.readAsDataURL(file);});
+ document.getElementById('nextFormalContestant').addEventListener('click',async()=>{
+  const feedback=document.getElementById('formalFeedback'),input=document.getElementById('formalDirectorScore'),director=Number(input.value),savedPhoto=await getFormalPhoto(current.id);
+  if(!savedPhoto){feedback.textContent='Please upload this finalist photo first.';return;}
+  if(!input.value.trim()||!Number.isFinite(director)||director<0||director>100){feedback.textContent='Enter a valid score from 0 to 100.';return;}
+  if(saved[current.id]){feedback.textContent='This finalist already has a saved score. Existing scores are protected.';return;}
+  const judges=Array.from({length:15},(_,i)=>formalJudgeScore(current.id,i)),allScores=[...judges,director],average=allScores.reduce((sum,v)=>sum+v,0)/16;
+  saved[current.id]={contestantId:current.id,name:current.name,country:current.country,judgeScores:judges,directorScore:director,allScores,average,photoId:formalPhotoId(current.id),savedAt:Date.now()};
+  window.UMOWSeasonStore.set('formal_final_scores',saved);const next=state.index+1;setFormalState(next>=15?{...state,index:15,completed:true}:{...state,index:next,completed:false});renderFormalWearStudio();
+ });
+}
+function renderFormalWearScoreboard(){
+ const host=document.querySelector('.workspace-panel');panelTitle.textContent='FORMAL WEAR SCOREBOARD';
+ const results=window.UMOWSeasonStore.get('formal_final_scores',{}),ids=window.UMOWSeasonStore.get('formal_finalist_ids',[]),rows=ids.map(id=>results[id]).filter(Boolean).sort((a,b)=>b.average-a.average);
+ host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">FORMAL WEAR COMPETITION • 16 JUDGES • DIRECTOR IS JUDGE 16</div><h2>Formal Wear Scoreboard</h2><p class="score-instructions">Each average is the equally weighted total of 15 simulated judges and the Director score, divided by 16.</p><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>15 JUDGES</th><th>DIRECTOR (16)</th><th>FINAL AVERAGE</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(row.name)+'</td><td>'+escapeHTML((row.country||'').toUpperCase())+'</td><td>'+row.judgeScores.reduce((s,v)=>s+v,0).toFixed(2)+'</td><td>'+Number(row.directorScore).toFixed(2)+'</td><td>'+Number(row.average).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div></div>';
+}
 function renderFormalWearIntroduction(){
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent='FORMAL WEAR COMPETITION';
@@ -713,6 +754,8 @@ function showPage(pageName) {
     if (pageName === 'Swimwear Introduction') renderSwimwearIntroduction();
     else if (pageName === 'Swimwear Studio') renderSwimwearStudio();
     else if (pageName === 'Swimwear Scoreboard') renderSwimwearScoreboard();
+    else if (pageName === 'Formal Wear Studio') renderFormalWearStudio();
+    else if (pageName === 'Formal Wear Scoreboard') renderFormalWearScoreboard();
     else if (pageName === 'Top 15 Announcement') renderTop15Announcement();
     if (pageName === 'Start New Season') {
       panelText.textContent = 'Latest season: Season ' + getCurrentSeason() + '. Starting the next season creates a separate workspace. Previous season records remain untouched.';
