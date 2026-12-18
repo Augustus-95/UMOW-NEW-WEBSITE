@@ -977,6 +977,39 @@ async function renderFinalistsGallery(){
  }));
 }
 
+
+async function getFinalistArchivePortrait(id){return swimwearDBRequest('readonly',store=>store.get(getActiveSeason()+'|archive-original|'+id));}
+async function saveFinalistArchivePortrait(id,dataUrl){return swimwearDBRequest('readwrite',store=>store.put({id:getActiveSeason()+'|archive-original|'+id,season:getActiveSeason(),contestantId:id,dataUrl,updatedAt:Date.now()}));}
+async function renderFinalistsGallery(){
+ const host=document.querySelector('.workspace-panel');panelTitle.textContent='FINALISTS GALLERY';
+ const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
+ if(rows.length!==7){host.innerHTML='<div class="reveal-gate"><h2>Finalists Gallery</h2><p>Complete all seven Q&amp;A scores and final results first. The archive will display 2nd place through 7th place; the champion has a separate gallery.</p><button class="gold-button" id="openFinals">OPEN FINALS SCOREBOARD</button></div>';document.getElementById('openFinals').addEventListener('click',()=>showPage('Finals Scoreboard'));return;}
+ const awardsMinor=allPreliminaryComplete()?calculateMinorAwards(await getContestants()):[];
+ const major=majorAwardResults(),people=await getContestants(),byId=new Map(people.map(p=>[p.id,p]));
+ const special=[];
+ const votes=getPublicVotes(),pc=people.map(p=>({p,v:Number(votes[p.id]||0)})).sort((a,b)=>b.v-a.v)[0];
+ if(pc&&pc.v>0)special.push({id:pc.p.id,title:"People's Choice"});
+ const director=getDirectorChoiceWinner(rows);director.forEach(r=>special.push({id:r.id,title:"Director's Choice"}));
+ const swim=Object.values(window.UMOWSeasonStore.get('swimwear_final_scores',{})).filter(x=>x&&Number.isFinite(Number(x.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
+ if(swim?.contestantId)special.push({id:swim.contestantId,title:'Swimwear Excellence'});
+ const formalIds=window.UMOWSeasonStore.get('formal_finalist_ids',[]),formalScores=window.UMOWSeasonStore.get('formal_final_scores',{});
+ const formal=formalIds.map(id=>formalScores[id]).filter(x=>x&&Number.isFinite(Number(x.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
+ if(formal?.contestantId)special.push({id:formal.contestantId,title:'Formal Excellence'});
+ const cards=[];
+ for(let rank=2;rank<=7;rank++){
+  const row=rows[rank-1],person=row.person;
+  const [archive,swimPhoto,formalPhoto]=await Promise.all([getFinalistArchivePortrait(person.id),getSwimwearPhoto(person.id),getFormalPhoto(person.id)]);
+  const minorTitles=awardsMinor.filter(a=>a.winners?.some(w=>w.id===person.id)).map(a=>a.title);
+  const majorTitles=(major?.entries||[]).filter(e=>e.contestantId===person.id).map(e=>e.title);
+  const specialTitles=special.filter(e=>e.id===person.id).map(e=>e.title);
+  const awardTitles=[...new Set([...minorTitles,...majorTitles,...specialTitles])];
+  cards.push({rank,row,person,original:archive?.dataUrl||'',swim:swimPhoto?.dataUrl||'',formal:formalPhoto?.dataUrl||'',awardTitles});
+ }
+ const crownFrame=rank=>rank>=2&&rank<=5;
+ const frame=(src,label,upload,id)=>'<div class="finalist-archive-photo-card '+(crownFrame(id)?'silver-crown-frame':'silver-plain-frame')+'">'+(crownFrame(id)?'<div class="silver-crown">♛</div>':'')+'<div class="finalist-archive-image">'+(src?'<img src="'+src+'" alt="'+escapeHTML(label)+'">':'<span>PHOTO NOT YET ADDED</span>')+'</div>'+(upload?'<label class="archive-upload-label">UPLOAD / REPLACE<input type="file" accept="image/*" data-archive-upload="'+id+'"></label>':'')+'<strong>'+label+'</strong></div>';
+ host.innerHTML='<div class="finalists-archive"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL GRAND FINALS ARCHIVE</div><h2>THE FINALISTS</h2><p class="score-instructions">Recognizing the six finalists from 2nd Runner-Up through 7th Place. The Ultimate Man of the World champion is celebrated separately in the King’s Gallery.</p><div class="finalists-archive-grid">'+cards.map(c=>'<article class="finalist-archive-card"><header class="finalist-archive-banner"><span>'+(c.rank===2?'1ST RUNNER-UP':c.rank===3?'2ND RUNNER-UP':c.rank===4?'MR. SUPRANATIONAL':c.rank===5?'MR. GRAND INTERNATIONAL':c.rank===6?'MR. MANHUNT INTERNATIONAL':'7TH PLACE')+'</span><h3>'+escapeHTML(c.person.name)+'</h3><small>'+escapeHTML((c.person.country||'').toUpperCase())+'</small></header><div class="finalist-archive-photos">'+frame(c.original||c.person.photo,'ORIGINAL PORTRAIT',true,c.rank)+' '+frame(c.swim,'SWIMWEAR',false,c.rank)+' '+frame(c.formal,'FORMAL WEAR',false,c.rank)+'</div>'+(c.awardTitles.length?'<div class="finalist-awards-strip"><strong>AWARDS &amp; ACHIEVEMENTS</strong><div class="finalist-award-chips">'+c.awardTitles.map(t=>'<span>'+escapeHTML(t)+'</span>').join('')+'</div></div>':'')+'</article>').join('')+'</div></div>';
+ host.querySelectorAll('[data-archive-upload]').forEach(input=>input.addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please choose an image file.');return;}const reader=new FileReader();reader.onload=async()=>{try{const card=cards.find(c=>c.rank===Number(input.dataset.archiveUpload));await saveFinalistArchivePortrait(card.person.id,String(reader.result));renderFinalistsGallery();}catch(error){console.error(error);alert('Could not save this archive portrait.');}};reader.readAsDataURL(file);}));
+}
 function showPage(pageName) {
   localStorage.setItem('umow_last_open_page', pageName);
   const isHome = pageName === 'Home';
@@ -1013,6 +1046,7 @@ function showPage(pageName) {
     else if (pageName === "Director's Choice Award") renderDirectorChoiceAward();
     else if (pageName === 'Placement Results') renderPlacementResults();
     else if (pageName === 'Finals Scoreboard') renderFinalsScoreboard();
+    else if (pageName === 'Finalists Gallery') renderFinalistsGallery();
     else if (pageName === 'Top 15 Announcement') renderTop15Announcement();
     if (pageName === 'Start New Season') {
       panelText.textContent = 'Latest season: Season ' + getCurrentSeason() + '. Starting the next season creates a separate workspace. Previous season records remain untouched.';
