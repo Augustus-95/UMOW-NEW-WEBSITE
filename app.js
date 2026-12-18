@@ -25,7 +25,7 @@ window.UMOWSeasonStore = {
 };
 
 const DB_NAME = 'umow_contestant_database';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 function openContestantDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -34,6 +34,10 @@ function openContestantDB() {
       if (!db.objectStoreNames.contains('contestants')) {
         const store = db.createObjectStore('contestants', { keyPath: 'id' });
         store.createIndex('season', 'season', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('majorAwardPhotos')) {
+        const photos = db.createObjectStore('majorAwardPhotos', { keyPath: 'id' });
+        photos.createIndex('season', 'season', { unique: false });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -207,6 +211,59 @@ function calculateMinorAwards(people) {
   }
   return results;
 }
+const majorAwardTitles = [
+  'Most Photogenic','Best Face','Mr. Fitness','Mr. Flawless','Best Smile',
+  'Most Expressive Eyes','GAP Jeans Ambassador','Calvin Klein Ambassador',
+  'Dior Sauvage Ambassador','Prada Ambassador','Best in Couture Fashion',
+  'Best in Casual Wear','Best in Sports Wear','Best in Swimsuit',
+  'Best in Business Suit','Best in National Costume','Best in Talent',
+  'Best in Runway','Best in Advocacy','Best Personality','Mr. Congeniality'
+];
+function majorAwardResults(){ return window.UMOWSeasonStore.get('major_award_results',null); }
+function shuffleList(list){
+  const items=[...list];
+  for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}
+  return items;
+}
+async function generateMajorAwards(){
+  const people=await getContestants();
+  if(people.length<2){alert('At least two registered contestants are required to generate the Major Awards and simulate Mr. Congeniality voting.');return;}
+  if(majorAwardResults()&&!confirm('Major Awards have already been generated. Regenerate all 21 recipients? This will replace the current recipients and their award-specific photos.'))return;
+  const entries=majorAwardTitles.slice(0,20).map((title,index)=>{
+    const winner=shuffleList(people)[0];
+    return {key:'major-'+String(index+1).padStart(2,'0'),title,contestantId:winner.id};
+  });
+  const tally=Object.fromEntries(people.map(person=>[person.id,0]));
+  const ballots=people.map(voter=>{
+    const eligible=people.filter(person=>person.id!==voter.id);
+    const chosen=pick(eligible);
+    tally[chosen.id]=(tally[chosen.id]||0)+1;
+    return {voterId:voter.id,choiceId:chosen.id};
+  });
+  const high=Math.max(...Object.values(tally));
+  const congeniality=people.filter(person=>tally[person.id]===high);
+  const congenialityWinner=pick(congeniality);
+  entries.push({key:'major-21',title:'Mr. Congeniality',contestantId:congenialityWinner.id});
+  window.UMOWSeasonStore.set('major_award_results',{entries,votes:ballots,tally,generatedAt:Date.now()});
+  window.UMOWSeasonStore.set('major_awards_revealed',false);
+  renderAwardsGallery('Major');
+}
+async function awardPhotoRequest(mode,operation){
+  const db=await openContestantDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('majorAwardPhotos',mode),store=tx.objectStore('majorAwardPhotos');
+    let request;
+    try{request=operation(store);}catch(error){db.close();reject(error);return;}
+    tx.oncomplete=()=>{db.close();resolve(request?.result);};
+    tx.onerror=()=>{db.close();reject(tx.error);};
+    tx.onabort=()=>{db.close();reject(tx.error);};
+  });
+}
+function majorPhotoId(entry){return getActiveSeason()+'|'+entry.key+'|'+entry.contestantId;}
+async function getMajorAwardPhoto(entry){return awardPhotoRequest('readonly',store=>store.get(majorPhotoId(entry)));}
+async function saveMajorAwardPhoto(entry,file){
+  return awardPhotoRequest('readwrite',store=>store.put({id:majorPhotoId(entry),season:getActiveSeason(),awardKey:entry.key,contestantId:entry.contestantId,photo:file,updatedAt:Date.now()}));
+}
 async function renderAwardsGallery(activeTab='Minor') {
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent='AWARDS GALLERY';
@@ -214,22 +271,49 @@ async function renderAwardsGallery(activeTab='Minor') {
   const tabMarkup='<div class="award-gallery-tabs" role="tablist">'+tabs.map(tab=>'<button class="award-gallery-tab '+(tab===activeTab?'active':'')+'" data-award-tab="'+tab+'" role="tab" aria-selected="'+(tab===activeTab?'true':'false')+'">'+tab+' Awards</button>').join('')+'</div>';
   if(activeTab==='Minor'){
     if(!allPreliminaryComplete()){
-      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><h2>Preliminary Minor Awards</h2><p>Complete all 15 challenges before the 30 preliminary awardees can be determined.</p><button class="gold-button" id="goToChallenges">OPEN PRELIMINARY CHALLENGES</button></div></div>';
+      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><h2>Preliminary Minor Awards</h2><p>Complete all 15 challenges before the preliminary awardees can be determined.</p><button class="gold-button" id="goToChallenges">OPEN PRELIMINARY CHALLENGES</button></div></div>';
       bindAwardTabs();document.getElementById('goToChallenges').addEventListener('click',()=>showPage('Preliminary Challenges'));return;
     }
     if(!window.UMOWSeasonStore.get('preliminary_awards_revealed',false)){
-      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><span class="eyebrow">AWARDEES LOCKED</span><h2>Preliminary Minor Awards</h2><p>All 30 awardees have been calculated. Their names and portraits remain hidden until you choose to reveal them.</p><button class="gold-button" id="revealPrelimAwards">REVEAL 30 MINOR AWARDS</button></div></div>';
+      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><h2>Preliminary Minor Awards</h2><p>All preliminary awardees have been calculated. Their names and portraits remain hidden until you choose to reveal them.</p><button class="gold-button" id="revealPrelimAwards">REVEAL MINOR AWARDS</button></div></div>';
       bindAwardTabs();document.getElementById('revealPrelimAwards').addEventListener('click',()=>{window.UMOWSeasonStore.set('preliminary_awards_revealed',true);renderAwardsGallery('Minor');});return;
     }
     const people=await getContestants(),awards=calculateMinorAwards(people);
-    host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<h2>Minor Awards Gallery</h2><p class="score-instructions">Preliminary challenge and judge-sponsored awardees.</p><div class="minor-award-grid">'+awards.map(award=>'<article class="minor-award-card"><span>'+escapeHTML(award.type==='JUDGE'?'JUDGE-SPONSORED AWARD':'CHALLENGE AWARD')+'</span><h3>'+escapeHTML(award.title)+'</h3>'+(award.challenge?'<small>'+escapeHTML(award.challenge)+'</small>':'')+'<div class="minor-award-winners">'+award.winners.map(person=>'<div class="awardee-profile"><div class="awardee-photo" data-awardee-photo="'+escapeHTML(person.id)+'"></div><strong>'+escapeHTML(person.name)+'</strong><em>'+escapeHTML((person.country||'').toUpperCase())+'</em></div>').join('')+'</div><b class="award-average">'+award.average.toFixed(2)+' AVERAGE</b></article>').join('')+'</div></div>';
+    const peopleById=new Map(people.map(person=>[person.id,person]));
+    const cards=awards.flatMap(award=>award.winners.map(person=>({award,person:peopleById.get(person.id)||person})));
+    host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<h2>Minor Awards Gallery</h2><p class="score-instructions">Each award recipient has an individual portrait entry. Original registration portraits are used.</p><div class="minor-award-grid">'+cards.map(({award,person})=>'<article class="award-recipient-card"><div class="award-recipient-photo" data-minor-photo="'+escapeHTML(person.id)+'"></div><div class="award-recipient-copy"><span>'+escapeHTML(award.type==='JUDGE'?'JUDGE-SPONSORED AWARD':'CHALLENGE AWARD')+'</span><h3>'+escapeHTML(award.title)+'</h3><strong>'+escapeHTML(person.name)+'</strong><small>'+escapeHTML((person.country||'').toUpperCase())+'</small></div></article>').join('')+'</div></div>';
     bindAwardTabs();
-    for(const person of people){const node=host.querySelector('[data-awardee-photo="'+CSS.escape(person.id)+'"]');if(node&&person.photo){const img=document.createElement('img');img.alt=person.name;img.src=URL.createObjectURL(person.photo);node.appendChild(img);}}
+    for(const person of people){const node=host.querySelector('[data-minor-photo="'+CSS.escape(person.id)+'"]');if(node&&person.photo){const img=document.createElement('img');img.alt=person.name;img.src=photoURL(person.photo);node.appendChild(img);}}
     return;
   }
-  const key=activeTab.toLowerCase()+'_awards_gallery';
-  const entries=window.UMOWSeasonStore.get(key,[]);
-  host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<h2>'+activeTab+' Awards Gallery</h2><p class="score-instructions">This gallery is reserved for '+activeTab.toLowerCase()+' awardee portraits and award titles. The awardee cards will appear here as those awards are assigned.</p><div class="award-gallery-empty"><span>✧</span><strong>'+entries.length+' '+activeTab.toUpperCase()+' AWARDS ARCHIVED</strong><small>No '+activeTab.toLowerCase()+' awardees have been added to this gallery yet.</small></div></div>';
+  if(activeTab==='Major'){
+    const results=majorAwardResults();
+    if(!results){
+      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><h2>21 Major Awards</h2><p>Generate exactly one recipient for each of the 21 categories. Mr. Congeniality will be selected through a simulated ballot in which every contestant votes once for another contestant.</p><button class="gold-button" id="generateMajorAwards">GENERATE 21 MAJOR AWARDEES</button></div></div>';
+      bindAwardTabs();document.getElementById('generateMajorAwards').addEventListener('click',generateMajorAwards);return;
+    }
+    if(!window.UMOWSeasonStore.get('major_awards_revealed',false)){
+      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><span class="eyebrow">21 RECIPIENTS SELECTED</span><h2>Major Awards</h2><p>All 21 recipients are locked. Each category has exactly one winner. The awardees and their photos remain hidden until your reveal.</p><button class="gold-button" id="revealMajorAwards">REVEAL 21 MAJOR AWARDS</button><button class="outline-button" id="regenerateMajorAwards">REGENERATE RECIPIENTS</button></div></div>';
+      bindAwardTabs();
+      document.getElementById('revealMajorAwards').addEventListener('click',()=>{window.UMOWSeasonStore.set('major_awards_revealed',true);renderAwardsGallery('Major');});
+      document.getElementById('regenerateMajorAwards').addEventListener('click',()=>{if(confirm('Regenerate all 21 recipients? Existing award-specific photos will be replaced.')){window.UMOWSeasonStore.remove('major_award_results');generateMajorAwards();}});
+      return;
+    }
+    const people=await getContestants(),byId=new Map(people.map(person=>[person.id,person]));
+    const entries=results.entries.filter(entry=>byId.has(entry.contestantId));
+    host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • 21 OFFICIAL RECIPIENTS</div>'+tabMarkup+'<h2>Major Awards Gallery</h2><p class="score-instructions">Exactly one recipient per category. Upload a separate photo for every award entry.</p><div class="major-award-grid">'+entries.map(entry=>{const person=byId.get(entry.contestantId);return '<article class="major-award-card" data-major-card="'+escapeHTML(entry.key)+'"><div class="major-award-photo" id="majorPhoto-'+escapeHTML(entry.key)+'"><span>AWARD PORTRAIT</span></div><div class="major-award-copy"><span>MAJOR AWARD RECIPIENT</span><h3>'+escapeHTML(entry.title)+'</h3><strong>'+escapeHTML(person.name)+'</strong><small>'+escapeHTML((person.country||'').toUpperCase())+'</small><label class="major-photo-upload">UPLOAD / REPLACE PHOTO<input type="file" accept="image/*" data-major-upload="'+escapeHTML(entry.key)+'"></label></div></article>';}).join('')+'</div></div>';
+    bindAwardTabs();
+    for(const entry of entries){
+      const person=byId.get(entry.contestantId),node=document.getElementById('majorPhoto-'+entry.key),saved=await getMajorAwardPhoto(entry);
+      const blob=saved?.photo||person.photo;
+      if(node&&blob){const img=document.createElement('img');img.alt=person.name+' — '+entry.title;img.src=photoURL(blob);node.replaceChildren(img);}
+      const input=host.querySelector('[data-major-upload="'+CSS.escape(entry.key)+'"]');
+      input?.addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please select an image file.');event.target.value='';return;}try{await saveMajorAwardPhoto(entry,file);const img=document.createElement('img');img.alt=person.name+' — '+entry.title;img.src=photoURL(file);node.replaceChildren(img);}catch(error){console.error(error);alert('Could not save this award photo in browser storage.');}});
+    }
+    return;
+  }
+  const specialEntries=window.UMOWSeasonStore.get('special_awards_gallery',[]);
+  host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<h2>Special Awards Gallery</h2><div class="award-gallery-empty"><span>✧</span><strong>'+specialEntries.length+' SPECIAL AWARDS ARCHIVED</strong><small>Special Awards will be configured separately.</small></div></div>';
   bindAwardTabs();
 }
 function bindAwardTabs(){
