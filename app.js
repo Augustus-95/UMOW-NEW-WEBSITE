@@ -381,6 +381,44 @@ async function renderPublicVoting() {
   const people=await getContestants(),votes=getPublicVotes(),rows=people.map(person=>({person,votes:votes[person.id]||0})).sort((a,b)=>b.votes-a.votes);
   host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • '+Object.keys(runs).length+' VOTING ROUNDS</div><h2>Public Voting Results</h2><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>TOTAL VOTES</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(row.person.name)+'</td><td>'+escapeHTML((row.person.country||'').toUpperCase())+'</td><td>'+row.votes.toLocaleString()+'</td></tr>').join('')+'</tbody></table></div></div>';
 }
+async function renderTop35Announcement(){
+  const host=document.querySelector('.workspace-panel');
+  panelTitle.textContent='TOP 35 + PEOPLE\'S CHOICE WILDCARD';
+  if(!allPreliminaryComplete()){
+    host.innerHTML='<div class="award-ceremony"><div class="ceremony-stage"><span class="ceremony-kicker">THE ROAD TO THE CROWN</span><h2>TOP 35 ANNOUNCEMENT</h2><p>Complete all 15 preliminary challenges before the official Top 35 and People\'s Choice Wildcard can be revealed.</p><button class="gold-button" id="top35Challenges">OPEN PRELIMINARY CHALLENGES</button></div></div>';
+    document.getElementById('top35Challenges').addEventListener('click',()=>showPage('Preliminary Challenges'));return;
+  }
+  const people=await getContestants(),scores=getPreliminaryScores(),votes=getPublicVotes();
+  const ranked=people.map(person=>{
+    const averages=Array.from({length:15},(_,i)=>averageScores(scores[i]?.[person.id]||[]));
+    return {person,average:averages.every(value=>value!==null)?averages.reduce((a,b)=>a+b,0)/15:null,votes:Number(votes[person.id]||0)};
+  }).filter(row=>row.average!==null).sort((a,b)=>b.average-a.average||b.votes-a.votes||a.person.name.localeCompare(b.person.name));
+  const top35=ranked.slice(0,35),topIds=new Set(top35.map(row=>row.person.id));
+  const wildcardPool=ranked.filter(row=>!topIds.has(row.person.id)).sort((a,b)=>b.votes-a.votes||b.average-a.average||a.person.name.localeCompare(b.person.name));
+  const wildcard=wildcardPool[0]||null;
+  const totalSteps=top35.length+(wildcard?1:0),stateKey='top35_announcement_progress';
+  let state=window.UMOWSeasonStore.get(stateKey,null);
+  if(!state||!state.started){
+    host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL QUALIFIERS</div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">THE ROAD TO THE CROWN</span><h2>THE TOP 35</h2><p>Thirty-five contestants will secure their place through the official preliminary average. One additional contestant will earn the People\'s Choice Wildcard through public votes.</p><div class="ceremony-count">'+top35.length+' QUALIFIERS'+(wildcard?' + 1 WILDCARD':'')+'</div><button class="gold-button" id="startTop35Reveal">BEGIN THE REVEAL</button></section></div>';
+    document.getElementById('startTop35Reveal').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{started:true,index:0,revealed:false,complete:false});renderTop35Announcement();});return;
+  }
+  if(state.complete||state.index>=totalSteps){
+    host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL QUALIFIERS</div><section class="ceremony-stage ceremony-finished"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">THE TOP 35 ARE COMPLETE</span><h2>WELCOME TO THE NEXT STAGE</h2><p>'+totalSteps+' contestants have secured their places. The journey to the crown continues.</p><button class="outline-button" id="restartTop35Reveal">RESTART ANNOUNCEMENT</button></section></div>';
+    document.getElementById('restartTop35Reveal').addEventListener('click',()=>{if(confirm('Restart the Top 35 announcement from the beginning?')){window.UMOWSeasonStore.set(stateKey,{started:true,index:0,revealed:false,complete:false});renderTop35Announcement();}});return;
+  }
+  const isWildcard=state.index===top35.length;
+  const row=isWildcard?wildcard:top35[top35.length-1-state.index];
+  if(!row){window.UMOWSeasonStore.set(stateKey,{...state,complete:true});renderTop35Announcement();return;}
+  const rank=isWildcard?null:top35.length-state.index;
+  const progress=Math.round((state.index/totalSteps)*100);
+  host.innerHTML='<div class="award-ceremony top35-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • '+(isWildcard?'PEOPLE\'S CHOICE WILDCARD':'TOP 35 QUALIFIERS')+'</div><div class="ceremony-progress"><span>'+(isWildcard?'WILDCARD REVEAL':'QUALIFIER '+(state.index+1)+' OF '+top35.length)+'</span><span>'+progress+'% COMPLETE</span></div><div class="ceremony-progress-track"><span style="width:'+progress+'%"></span></div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">'+(isWildcard?'THE PEOPLE HAVE SPOKEN':'OFFICIAL PRELIMINARY QUALIFIER')+'</span><h2>'+(isWildcard?'PEOPLE\'S CHOICE WILDCARD':'TOP '+rank)+'</h2><div class="ceremony-title-rule"></div>'+(state.revealed?'<div class="ceremony-recipients"><article class="ceremony-recipient"><div class="ceremony-portrait" id="top35Portrait"></div><div class="ceremony-recipient-name">'+escapeHTML(row.person.name)+'</div><div class="ceremony-recipient-country">'+escapeHTML((row.person.country||'').toUpperCase())+'</div><div class="top35-average">'+(isWildcard?row.votes.toLocaleString()+' PUBLIC VOTES':row.average.toFixed(2)+' PRELIMINARY AVERAGE')+'</div></article></div>':'<p class="ceremony-prompt">'+(isWildcard?'One final place remains. The contestant with the highest public vote total outside the Top 35 earns the wildcard.':'Thirty-five places are at stake. Who has secured this position?')+'</p>')+'<div class="ceremony-controls">'+(state.revealed?'<button class="gold-button" id="nextTop35">'+(state.index===totalSteps-1?'FINISH ANNOUNCEMENT':'NEXT REVEAL')+'</button>':'<button class="gold-button" id="revealTop35">REVEAL QUALIFIER</button>')+'</div></section><p class="ceremony-footnote">Top 35 ranking is based only on the 15-challenge preliminary average. The wildcard is selected by public votes from contestants outside the Top 35.</p></div>';
+  if(state.revealed){
+    if(row.person.photo){const img=document.createElement('img');img.alt=row.person.name;img.src=photoURL(row.person.photo);document.getElementById('top35Portrait').appendChild(img);}
+    document.getElementById('nextTop35').addEventListener('click',()=>{const next=state.index+1;window.UMOWSeasonStore.set(stateKey,next>=totalSteps?{...state,index:next,complete:true}:{...state,index:next,revealed:false});renderTop35Announcement();});
+  }else{
+    document.getElementById('revealTop35').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{...state,revealed:true});renderTop35Announcement();});
+  }
+}
 const descriptions = {
   'Registration':'Create and manage contestant profiles for the selected season.',
   'Contestants':'Browse, edit and organize the selected season’s contestant roster.',
@@ -428,6 +466,7 @@ function showPage(pageName) {
     else if (pageName === 'Awards Gallery') renderAwardsGallery();
     else if (pageName === 'Minor Awards Announcement') renderAwardCeremony('Minor');
     else if (pageName === 'Major Awards Announcement') renderAwardCeremony('Major');
+    else if (pageName === 'Top 35 / 36 Announcement') renderTop35Announcement();
     else if (pageName === 'Public Voting') renderPublicVoting();
     if (pageName === 'Start New Season') {
       panelText.textContent = 'Latest season: Season ' + getCurrentSeason() + '. Starting the next season creates a separate workspace. Previous season records remain untouched.';
