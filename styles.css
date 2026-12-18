@@ -397,3 +397,75 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .swimwear-photo-lightbox img{max-width:min(88vw,620px);max-height:78vh;object-fit:contain;border:4px solid #c6a35d;border-radius:6px;box-shadow:0 15px 50px #000b}
 .swimwear-photo-lightbox button{align-self:flex-end;border:1px solid var(--gold);padding:10px 16px;background:#10243b;color:var(--gold2);cursor:pointer}
 .swimwear-photo-lightbox p{color:var(--gold2);text-align:center;font:700 11px Montserrat,sans-serif;letter-spacing:1px}
+
+
+/* Top 15 Waiting Room cards: stronger contrast and readable wrapped names */
+.top15-announcement .top15-photo-button{
+  appearance:none;
+  -webkit-appearance:none;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:0;
+  width:100%;
+  min-width:0;
+  padding:9px 8px 11px;
+  border:1px solid rgba(214,182,109,.72);
+  border-radius:8px;
+  background:linear-gradient(160deg,#193653 0%,#0b1c31 100%);
+  color:#fff4d8;
+  text-align:center;
+  font:600 11px Montserrat,sans-serif;
+  letter-spacing:.2px;
+  cursor:zoom-in;
+  box-shadow:0 4px 12px rgba(0,0,0,.22);
+}
+.top15-announcement .top15-photo-button:hover,
+.top15-announcement .top15-photo-button:focus-visible{
+  border-color:#f0d99a;
+  background:linear-gradient(160deg,#244766 0%,#10243b 100%);
+  outline:2px solid rgba(240,217,154,.45);
+  outline-offset:2px;
+}
+.top15-announcement .top15-photo-button .top35-board-photo{
+  display:block;
+  width:100%;
+  margin:0;
+  aspect-ratio:3/4;
+  border:1px solid rgba(240,217,154,.85);
+  border-radius:6px;
+  background:#071426;
+}
+.top15-announcement .top15-photo-button .top35-board-photo img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.top15-announcement .top15-photo-button > span:not(.top35-board-photo){
+  display:block;
+  width:100%;
+  min-width:0;
+  margin:8px 0 0;
+  padding:0 2px;
+  color:#fff4d8;
+  font:700 11px/1.35 Montserrat,sans-serif;
+  letter-spacing:.15px;
+  white-space:normal;
+  overflow-wrap:break-word;
+  word-break:normal;
+  hyphens:none;
+}
+.top15-announcement .top15-photo-button small{
+  display:block;
+  width:100%;
+  margin-top:5px;
+  color:#d7e2ef;
+  font:600 9px/1.3 Montserrat,sans-serif;
+  letter-spacing:.55px;
+  white-space:normal;
+  overflow-wrap:break-word;
+  word-break:normal;
+  hyphens:none;
+}
