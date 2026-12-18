@@ -666,3 +666,13 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
   .sidebar.collapsed .nav-item:hover:after,
   .sidebar.collapsed .nav-item:focus-visible:after{content:attr(data-page);position:absolute;left:84px;z-index:30;padding:7px 10px;border:1px solid var(--gold);border-radius:5px;background:#10243b;color:var(--gold2);font:600 10px Montserrat,sans-serif;white-space:nowrap}
 }
+
+
+/* Finalists Gallery photos open in a full-screen lightbox; no archive photo editing */
+.finalist-archive-image img{cursor:zoom-in;transition:transform .18s ease}
+.finalist-archive-image img:hover{transform:scale(1.025)}
+.finalist-archive-lightbox[hidden]{display:none!important}
+.finalist-archive-lightbox{position:fixed;z-index:12000;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:rgba(1,6,13,.96)}
+.finalist-archive-lightbox img{display:block;max-width:min(90vw,760px);max-height:78vh;object-fit:contain;border:2px solid #d6b66d;border-radius:7px;box-shadow:0 18px 48px #000b}
+.finalist-archive-lightbox p{margin:0;color:#f0d99a;text-align:center;font:600 11px Montserrat,sans-serif;letter-spacing:1px}
+.finalist-archive-lightbox button{position:absolute;top:18px;right:18px;width:46px;height:46px;border:1px solid #d6b66d;border-radius:6px;background:#10243b;color:#f0d99a;font-size:30px;cursor:pointer}
