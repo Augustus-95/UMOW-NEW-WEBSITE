@@ -730,3 +730,25 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
  .king-support-gallery{grid-template-columns:1fr;max-width:330px;margin:12px auto 30px}
  .king-support-photo img,.king-support-photo>span{aspect-ratio:3/4;min-height:390px}
 }
+
+
+/* Crown Kings Gallery — clean, large editable portrait frames */
+.crown-kings-gallery{max-width:1180px;margin:0 auto;padding:10px 0 36px}
+.crown-kings-heading{text-align:center;padding:22px 12px 30px}
+.crown-kings-heading span{color:#d7bd7d;font-size:10px;font-weight:700;letter-spacing:3px}
+.crown-kings-heading h2{margin:10px 0 0;color:#f2e5c2;font:clamp(27px,4vw,42px) Georgia,serif;letter-spacing:3px}
+.crown-kings-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:22px;align-items:start}
+.crown-king-card{grid-column:span 4;min-width:0;overflow:hidden;border:1px solid #a98c50;border-radius:7px;background:#071321;box-shadow:0 10px 24px #0004}
+.crown-king-card:nth-child(n+4){grid-column:span 3}
+.crown-king-photo-frame{padding:9px}
+.crown-king-photo{width:100%;aspect-ratio:3/4;overflow:hidden;background:#0c1b2c;border:1px solid #b99a55;display:flex;align-items:center;justify-content:center}
+.crown-king-photo img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.crown-king-photo>span{color:#cdb77e;font-size:10px;letter-spacing:1px}
+.crown-king-upload{display:block;margin-top:8px;padding:8px 5px;text-align:center;border:1px solid #927b4c;border-radius:4px;color:#e5d19a;font-size:9px;font-weight:700;letter-spacing:1px;cursor:pointer}
+.crown-king-upload input{display:none}
+.crown-king-caption{padding:12px 8px 17px;text-align:center;border-top:1px solid #7f693e}
+.crown-king-caption span{display:block;color:#d9bd79;font-size:10px;font-weight:700;letter-spacing:1.1px;line-height:1.45}
+.crown-king-caption small{display:block;margin-top:7px;color:#b8c3d0;font-size:10px;letter-spacing:1.5px}
+.crown-king-caption h3{margin:7px 0 0;color:#f1e4c4;font:clamp(13px,1.5vw,19px) Georgia,serif;letter-spacing:.5px}
+@media(max-width:760px){.crown-kings-grid{gap:13px}.crown-king-card{grid-column:span 4}.crown-king-card:nth-child(n+4){grid-column:span 3}.crown-king-photo-frame{padding:6px}.crown-king-caption{padding:9px 5px 12px}.crown-king-caption span{font-size:8px}.crown-king-caption small{font-size:8px}.crown-king-caption h3{font-size:12px}}
+@media(max-width:480px){.crown-kings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.crown-king-card,.crown-king-card:nth-child(n+4){grid-column:span 1}.crown-king-caption span{font-size:9px}.crown-king-caption h3{font-size:13px}}
