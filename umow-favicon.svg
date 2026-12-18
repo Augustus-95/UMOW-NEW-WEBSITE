@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0b5"/>
+      <stop offset=".48" stop-color="#d6ad58"/>
+      <stop offset="1" stop-color="#8e6424"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="#071426" stroke="url(#gold)" stroke-width="2.5"/>
+  <circle cx="32" cy="31" r="21" fill="none" stroke="#b88e42" stroke-width="1" opacity=".7"/>
+  <path d="M12 31h40M32 10c-8 7-12 14-12 21s4 14 12 21M32 10c8 7 12 14 12 21s-4 14-12 21" fill="none" stroke="#b88e42" stroke-width=".8" opacity=".55"/>
+  <path d="M19 25l-4-9 10 6 7-12 7 12 10-6-4 9z" fill="url(#gold)" stroke="#fff0b5" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M19 26h26l-2 4H21z" fill="#d6ad58"/>
+  <path d="M17 49h30" stroke="url(#gold)" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="32" y="44" text-anchor="middle" fill="#fff0b5" font-family="Georgia,serif" font-size="12" font-weight="700" letter-spacing="1">UMW</text>
+</svg>
