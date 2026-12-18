@@ -539,3 +539,18 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .ceremony-winner-photo{width:min(100%,420px);height:clamp(280px,62vw,520px);margin:22px auto 26px;padding:7px;border:2px solid rgba(214,182,109,.82);border-radius:8px;background:linear-gradient(145deg,rgba(240,217,154,.22),rgba(10,22,38,.9));box-shadow:0 12px 34px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .ceremony-winner-photo img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;border-radius:3px}
 @media(max-width:600px){.ceremony-winner-photo{width:min(100%,340px);height:min(112vw,440px);margin:18px auto 22px}}
+
+/* Live Grand Finals finalist stage */
+.finalist-stage-board{width:100%;margin:0 auto 22px;padding:22px 16px;border:1px solid rgba(214,182,109,.38);border-radius:12px;background:linear-gradient(155deg,#10243b,#050d19 78%);box-shadow:0 16px 40px rgba(0,0,0,.22)}
+.finalist-stage-heading{text-align:center;margin-bottom:18px}
+.finalist-stage-heading h3{margin:8px 0;color:#f3dfae;font:600 clamp(22px,3vw,34px)/1.1 "Cormorant Garamond",Georgia,serif}
+.finalist-stage-heading p{margin:0;color:#aebdce;font-size:13px}
+.finalist-stage-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.finalist-stage-card{min-width:0;text-align:center;color:#f3dfae}
+.finalist-stage-photo{width:100%;aspect-ratio:3/4;overflow:hidden;border:1px solid rgba(214,182,109,.72);border-radius:6px;background:#081321;box-shadow:0 5px 16px rgba(0,0,0,.3)}
+.finalist-stage-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.finalist-stage-card strong{display:block;margin:7px 2px 3px;font-size:clamp(10px,1.4vw,14px);line-height:1.25;overflow-wrap:anywhere}
+.finalist-stage-card small{display:block;color:#c9b77f;font-size:9px;letter-spacing:1px}
+.final-two-grid{grid-template-columns:repeat(2,minmax(0,190px));justify-content:center;gap:clamp(18px,5vw,42px)}
+.final-two-grid .finalist-stage-photo{aspect-ratio:3/4}
+@media(max-width:600px){.finalist-stage-board{padding:16px 10px}.finalist-stage-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.final-two-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px;margin:0 auto}.finalist-stage-card strong{font-size:10px}}
