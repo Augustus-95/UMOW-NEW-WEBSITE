@@ -1006,7 +1006,7 @@ async function renderFinalistsGallery(){
   const majorTitles=(major?.entries||[]).filter(e=>e.contestantId===person.id).map(e=>e.title);
   const specialTitles=special.filter(e=>e.id===person.id).map(e=>e.title);
   const awardTitles=[...new Set([...minorTitles,...majorTitles,...specialTitles])];
-  cards.push({rank,row,person,original:person.photo||'',swim:swimPhoto?.dataUrl||'',formal:archiveFormal?.dataUrl||formalPhoto?.dataUrl||'',awardTitles});
+  cards.push({rank,row,person,original:person.photo?photoURL(person.photo):'',swim:swimPhoto?.dataUrl||'',formal:archiveFormal?.dataUrl||formalPhoto?.dataUrl||'',awardTitles});
  }
  const frame=(src,label,upload,id,kind)=>'<div class="finalist-archive-photo-card '+(id>=2&&id<=5?'silver-crown-frame':'silver-plain-frame')+'">'+(id>=2&&id<=5?'<div class="silver-crown">♛</div>':'')+'<div class="finalist-archive-image">'+(src?'<img src="'+src+'" alt="'+escapeHTML(label)+'">':'<span>PHOTO NOT YET ADDED</span>')+'</div>'+(upload?'<label class="archive-upload-label">UPLOAD / REPLACE<input type="file" accept="image/*" data-archive-upload="'+id+'" data-archive-kind="'+kind+'"></label>':'')+'<strong>'+label+'</strong></div>';
  const titleFor=rank=>({2:'1ST RUNNER-UP',3:'2ND RUNNER-UP',4:'MR. SUPRANATIONAL',5:'MR. GRAND INTERNATIONAL',6:'MR. MANHUNT INTERNATIONAL',7:'7TH PLACE'})[rank]||rank+'TH PLACE';
@@ -1072,10 +1072,11 @@ function showPage(pageName) {
   }
   navButtons.forEach(button => button.classList.toggle('active', button.dataset.page === pageName));
   sidebar.classList.remove('open');
+  sidebar.classList.toggle('collapsed', !isHome);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 navButtons.forEach(button => button.addEventListener('click', event => { event.preventDefault(); showPage(button.dataset.page); }));
-document.getElementById('menuToggle')?.addEventListener('click', () => sidebar.classList.toggle('open'));
+document.getElementById('menuToggle')?.addEventListener('click', () => { if (window.matchMedia('(max-width:700px)').matches) sidebar.classList.toggle('open'); else sidebar.classList.toggle('collapsed'); });
 
 const photoInput = document.getElementById('contestantPhoto');
 const photoPreview = document.getElementById('photoPreview');
