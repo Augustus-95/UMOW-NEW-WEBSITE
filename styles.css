@@ -469,3 +469,28 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
   word-break:normal;
   hyphens:none;
 }
+
+
+/* Keep contestant names intact: wrap only at spaces and size for five tablet columns */
+.top15-announcement .top15-photo-button > span:not(.top35-board-photo){
+  font-size:9px;
+  line-height:1.3;
+  letter-spacing:0;
+  overflow-wrap:normal;
+  word-break:keep-all;
+  white-space:normal;
+  hyphens:none;
+}
+.top15-announcement .top15-photo-button small{
+  font-size:8px;
+  line-height:1.25;
+  letter-spacing:.2px;
+  overflow-wrap:normal;
+  word-break:keep-all;
+  white-space:normal;
+  hyphens:none;
+}
+@media(max-width:699px){
+  .top15-announcement .top15-photo-button > span:not(.top35-board-photo){font-size:10px}
+  .top15-announcement .top15-photo-button small{font-size:8px}
+}
