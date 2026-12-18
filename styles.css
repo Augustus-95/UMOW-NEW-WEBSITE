@@ -676,3 +676,36 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .finalist-archive-lightbox img{display:block;max-width:min(90vw,760px);max-height:78vh;object-fit:contain;border:2px solid #d6b66d;border-radius:7px;box-shadow:0 18px 48px #000b}
 .finalist-archive-lightbox p{margin:0;color:#f0d99a;text-align:center;font:600 11px Montserrat,sans-serif;letter-spacing:1px}
 .finalist-archive-lightbox button{position:absolute;top:18px;right:18px;width:46px;height:46px;border:1px solid #d6b66d;border-radius:6px;background:#10243b;color:#f0d99a;font-size:30px;cursor:pointer}
+
+
+/* King's Gallery — royal champion feature */
+.kings-gallery{max-width:1120px;margin:0 auto;padding:12px 0 34px;color:#f2e5c2}
+.kings-grand-banner{padding:30px 18px;text-align:center;border:1px solid #b99a55;border-radius:12px;background:radial-gradient(ellipse at center,#1b3858 0%,#09182b 72%);box-shadow:0 12px 30px #0005}
+.kings-grand-banner>span,.king-identity-banner>span,.king-awards-strip>span{font-size:11px;letter-spacing:3px;color:#d9bd79;font-weight:700}
+.kings-grand-banner h2{margin:9px 0;font:clamp(27px,4vw,44px) Georgia,serif;letter-spacing:4px;color:#f3e5be}
+.kings-grand-banner p{margin:0;color:#cdb77e;letter-spacing:3px;font-size:12px}
+.king-hero-section{display:flex;justify-content:center;padding:34px 12px 26px}
+.king-royal-frame{position:relative;width:min(560px,88%);padding:20px 20px 24px;border:7px ridge #c9a653;border-radius:18px;background:linear-gradient(135deg,#f1d98e,#8f6828 22%,#f4df9c 48%,#86601e 75%,#e8cc79);box-shadow:0 0 0 3px #513b19,0 18px 48px #0009;text-align:center}
+.king-royal-crown{position:absolute;z-index:2;top:-39px;left:50%;transform:translateX(-50%);font-size:54px;line-height:1;color:#f7df9b;text-shadow:0 3px 0 #68491b,0 0 15px #e6c56c}
+.king-hero-photo{height:clamp(340px,58vw,650px);background:#071321;border:3px solid #f6e4ae;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.king-hero-photo img{width:100%;height:100%;object-fit:cover}
+.king-hero-photo>span{color:#e9d08a;letter-spacing:2px}
+.king-hero-upload{display:inline-block;margin-top:14px;padding:10px 18px;border:1px solid #f5e4b4;border-radius:5px;background:#10243b;color:#f5e4b4;font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer}
+.king-hero-upload input{display:none}
+.king-support-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:8px 0 28px}
+.king-support-photo{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #b99a55;border-radius:9px;background:#071321;color:#e9d59d;cursor:zoom-in}
+.king-support-photo img{width:100%;aspect-ratio:3/4;object-fit:cover;border:3px solid #c9a653;border-radius:5px}
+.king-support-photo strong{font-size:10px;letter-spacing:1.5px}
+.king-support-photo>span{aspect-ratio:3/4;display:grid;place-items:center;color:#c9a653;font-size:10px}
+.king-identity-banner{padding:26px 18px;text-align:center;border:1px solid #b99a55;border-radius:10px;background:linear-gradient(135deg,#152f4b,#071321)}
+.king-identity-banner h2{margin:10px 0 6px;font:clamp(25px,4vw,42px) Georgia,serif;letter-spacing:2px;color:#f4e7c7}
+.king-identity-banner>p{margin:0;color:#d9bd79;letter-spacing:3px}
+.king-stats{display:flex;justify-content:center;gap:55px;margin-top:20px}
+.king-stats span{display:flex;flex-direction:column;gap:5px}
+.king-stats small{font-size:10px;letter-spacing:2px;color:#c9ad6d}
+.king-stats strong{font-size:20px;color:#fff0c9}
+.king-awards-strip{margin-top:22px;padding:22px;border:1px solid #b99a55;border-radius:10px;background:#071321;text-align:center}
+.king-awards-strip>div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:15px}
+.king-awards-strip b{padding:9px 15px;border:1px solid #8f7848;border-radius:30px;background:#17283b;color:#f1dfb0;font-size:12px;font-weight:500}
+.king-awards-strip p{color:#b7c0cb}
+@media(max-width:600px){.king-support-gallery{gap:8px}.king-support-photo{padding:6px}.king-support-photo strong{font-size:8px;letter-spacing:.8px}.king-royal-frame{width:94%;padding:15px 14px 18px}.king-stats{gap:32px}}
