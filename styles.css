@@ -287,3 +287,23 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .major-photo-lightbox button{align-self:flex-end;border:1px solid var(--gold);padding:10px 16px;background:#10243b;color:var(--gold2)}
 .major-photo-lightbox p{color:var(--gold2);text-align:center}
 @media(max-width:700px){.congeniality-votes{padding:12px}.major-photo-lightbox{padding:10px}.major-photo-lightbox img{max-width:94vw}}
+
+
+/* Award titles: wrap only between words; never split a word mid-title */
+.award-recipient-copy h3,
+.major-award-copy h3{
+  overflow-wrap:normal;
+  word-break:normal;
+  hyphens:none;
+  letter-spacing:0;
+  font-size:clamp(15px,1.55vw,20px);
+  line-height:1.18;
+}
+.award-recipient-copy,
+.major-award-copy{min-width:0}
+@media(max-width:800px){
+  .award-recipient-copy h3,.major-award-copy h3{font-size:clamp(15px,2.1vw,19px)}
+}
+@media(max-width:560px){
+  .award-recipient-copy h3,.major-award-copy h3{font-size:16px}
+}
