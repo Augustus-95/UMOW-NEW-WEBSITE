@@ -576,6 +576,12 @@ async function renderTop7Announcement(){
  if(state.revealed&&photoMap.get(row.person.id)){const img=document.createElement('img');img.src=photoMap.get(row.person.id);img.alt=row.person.name+' formal wear photo';document.getElementById('top7CurrentPortrait').appendChild(img);}
  document.getElementById(state.revealed?'nextTop7Reveal':'revealTop7Finalist').addEventListener('click',()=>{if(state.revealed){const next=state.index+1;window.UMOWSeasonStore.set(stateKey,next>=7?{...state,index:next,complete:true}:{...state,index:next,revealed:false});}else window.UMOWSeasonStore.set(stateKey,{...state,revealed:true});renderTop7Announcement();});
 }
+function renderQnaIntroduction(){
+ const host=document.querySelector('.workspace-panel');
+ panelTitle.textContent='QUESTION & ANSWER COMPETITION';
+ host.innerHTML='<div class="swimwear-intro formalwear-intro qna-intro"><div class="eyebrow">GRAND FINALS</div><h2>THE QUESTION &amp; ANSWER COMPETITION</h2><p class="swimwear-intro-lead">Intelligence. Conviction. A voice for the world.</p><div class="swimwear-banner-frame"><img src="./qna-intro-banner.webp" alt="Ultimate Man of the World Question and Answer Competition — Top 7 finalists"></div><p class="swimwear-intro-copy">Seven finalists take the stage to express their ideas, values, and vision on the issues that shape our world. Every answer is a chance to lead with purpose.</p><button class="gold-button swimwear-enter" id="enterQnaCompetition">ENTER Q&amp;A COMPETITION</button><p class="swimwear-intro-note">OFFICIAL INTRODUCTION • MIDNIGHT NAVY &amp; GOLD</p></div>';
+ document.getElementById('enterQnaCompetition').addEventListener('click',()=>showPage('Q and A'));
+}
 function renderFormalWearIntroduction(){
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent='FORMAL WEAR COMPETITION';
@@ -822,6 +828,7 @@ function showPage(pageName) {
     else if (pageName === 'Formal Wear Studio') renderFormalWearStudio();
     else if (pageName === 'Formal Wear Scoreboard') renderFormalWearScoreboard();
     else if (pageName === 'Top 7 Announcement') renderTop7Announcement();
+    else if (pageName === 'Q and A Introduction') renderQnaIntroduction();
     else if (pageName === 'Q and A') renderQnaStudio();
     else if (pageName === 'Q and A Scoreboard') renderQnaScoreboard();
     else if (pageName === 'Top 15 Announcement') renderTop15Announcement();
