@@ -458,6 +458,7 @@ const descriptions = {
   'Start New Season':'Create the next season while keeping previous season records separate.'
 };
 function showPage(pageName) {
+  localStorage.setItem('umow_last_open_page', pageName);
   const isHome = pageName === 'Home';
   homePage.classList.toggle('active', isHome);
   placeholder.classList.toggle('active', !isHome && pageName !== 'Registration' && pageName !== 'Contestants');
@@ -633,3 +634,7 @@ function closeProfile() {
 }
 document.querySelectorAll('[data-close-profile]').forEach(button => button.addEventListener('click', closeProfile));
 renderSeason();
+const LAST_PAGE_KEY = 'umow_last_open_page';
+const validPageNames = new Set(navButtons.map(button => button.dataset.page));
+const savedPageName = localStorage.getItem(LAST_PAGE_KEY);
+if (savedPageName && validPageNames.has(savedPageName)) showPage(savedPageName);
