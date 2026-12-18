@@ -494,3 +494,43 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
   .top15-announcement .top15-photo-button > span:not(.top35-board-photo){font-size:10px}
   .top15-announcement .top15-photo-button small{font-size:8px}
 }
+
+
+/* Top 15 photo lightbox: keep the close control above the image and tappable */
+#top15PhotoLightbox{z-index:10050;cursor:zoom-out}
+#top15PhotoLightbox .major-photo-lightbox-content{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:min(94vw,760px);
+  max-height:94vh;
+  padding:52px 10px 12px;
+  pointer-events:none;
+}
+#top15PhotoLightbox .major-photo-lightbox-content img,
+#top15PhotoLightbox .major-photo-lightbox-content p{pointer-events:none}
+#top15PhotoLightbox .major-photo-lightbox-close{
+  position:absolute;
+  z-index:3;
+  top:4px;
+  right:4px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:48px;
+  height:48px;
+  padding:0;
+  border:2px solid #f0d99a;
+  border-radius:6px;
+  background:#10243b;
+  color:#fff4d8;
+  font-size:28px;
+  line-height:1;
+  cursor:pointer;
+  pointer-events:auto;
+  touch-action:manipulation;
+}
+#top15PhotoLightbox .major-photo-lightbox-close:active{transform:scale(.96);background:#244766}
+#top15PhotoLightbox .major-photo-lightbox-content img{max-width:90vw;max-height:78vh;object-fit:contain}
