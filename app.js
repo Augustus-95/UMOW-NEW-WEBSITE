@@ -229,10 +229,38 @@ function shuffleList(list){
   for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}
   return items;
 }
+const season2MajorAwardSpecs = [
+  {title:'Mr. Elegance Award',key:'major-22',criteria:[['Sophistication',30],['Poise and Bearing',25],['Grooming',20],['Overall Elegance',25]]},
+  {title:'Mr. Charisma Award',key:'major-23',criteria:[['Personality',30],['Stage Presence',30],['Audience Connection',20],['Confidence',20]]},
+  {title:'Global Icon Award',key:'major-24',criteria:[['International Appeal',30],['Leadership Potential',25],['Communication',25],['Ambassador Potential',20]]},
+  {title:'Mr. Distinction Award',key:'major-25',criteria:[['Uniqueness',30],['Individuality',25],['Overall Presentation',25],['Memorable Impact',20]]},
+  {title:"People's Style Icon",key:'major-26',criteria:[['Fashion Sense',30],['Styling',25],['Fashion Versatility',20],['Personal Style',25]]}
+];
+function scoreSeason2MajorAwards(people,season){
+  return season2MajorAwardSpecs.map((award,awardIndex)=>{
+    const ranking=people.map(person=>{
+      const judgeScores=preliminaryJudges.map((_,judgeIndex)=>{
+        const criterionScores=award.criteria.map((criterion,criterionIndex)=>({
+          criterion:criterion[0],weight:criterion[1],
+          score:scoreFor(season,person.id,30+awardIndex*4+criterionIndex,judgeIndex)
+        }));
+        const weighted=criterionScores.reduce((sum,item)=>sum+item.score*item.weight/100,0);
+        return {judge:preliminaryJudges[judgeIndex],criteria:criterionScores,score:Number(weighted.toFixed(2))};
+      });
+      const average=Number((judgeScores.reduce((sum,item)=>sum+item.score,0)/judgeScores.length).toFixed(2));
+      return {person,average,judgeScores};
+    }).sort((a,b)=>b.average-a.average||a.person.name.localeCompare(b.person.name));
+    const winner=ranking[0];
+    return {key:award.key,title:award.title,contestantId:winner.person.id,average:winner.average,judgeCount:15,criteria:award.criteria.map(([name,weight])=>({name,weight})),judgeScores:winner.judgeScores,eligibleCount:people.length};
+  });
+}
 async function generateMajorAwards(){
   const people=await getContestants();
+  const season=getActiveSeason();
+  const isSeason2=season===2;
+  const total=isSeason2?26:21;
   if(people.length<2){alert('At least two registered contestants are required to generate the Major Awards and simulate Mr. Congeniality voting.');return;}
-  if(majorAwardResults()&&!confirm('Major Awards have already been generated. Regenerate all 21 recipients? This will replace the current recipients and their award-specific photos.'))return;
+  if(majorAwardResults()&&!confirm('Major Awards have already been generated. Regenerate all '+total+' recipients? This will replace the current recipients and their award-specific photos.'))return;
   const entries=majorAwardTitles.slice(0,20).map((title,index)=>{
     const winner=shuffleList(people)[0];
     return {key:'major-'+String(index+1).padStart(2,'0'),title,contestantId:winner.id};
@@ -248,7 +276,8 @@ async function generateMajorAwards(){
   const congeniality=people.filter(person=>tally[person.id]===high);
   const congenialityWinner=pick(congeniality);
   entries.push({key:'major-21',title:'Mr. Congeniality',contestantId:congenialityWinner.id});
-  window.UMOWSeasonStore.set('major_award_results',{entries,votes:ballots,tally,generatedAt:Date.now()});
+  if(isSeason2) entries.push(...scoreSeason2MajorAwards(people,season));
+  window.UMOWSeasonStore.set('major_award_results',{entries,votes:ballots,tally,generatedAt:Date.now(),season2Awards:isSeason2?{eligibleCount:people.length,judgeCount:15,scoring:'15 simulated judges; each award uses its own weighted criteria; scores are independent of all competition qualification and final results.'}:null});
   window.UMOWSeasonStore.set('major_awards_revealed',false);
   renderAwardsGallery('Major');
 }
@@ -293,11 +322,11 @@ async function renderAwardsGallery(activeTab='Minor') {
   if(activeTab==='Major'){
     const results=majorAwardResults();
     if(!results){
-      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><h2>21 Major Awards</h2><p>Generate exactly one recipient for each of the 21 categories. Mr. Congeniality will be selected through a simulated ballot in which every contestant votes once for another contestant.</p><button class="gold-button" id="generateMajorAwards">GENERATE 21 MAJOR AWARDEES</button></div></div>';
+      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><h2>'+(getActiveSeason()===2?'26':'21')+' Major Awards</h2><p>Generate exactly one recipient for each of the '+(getActiveSeason()===2?'26':'21')+' categories. Mr. Congeniality will be selected through a simulated ballot in which every contestant votes once for another contestant.</p><button class="gold-button" id="generateMajorAwards">GENERATE '+(getActiveSeason()===2?'26':'21')+' MAJOR AWARDEES</button></div></div>';
       bindAwardTabs();document.getElementById('generateMajorAwards').addEventListener('click',generateMajorAwards);return;
     }
     if(!window.UMOWSeasonStore.get('major_awards_revealed',false)){
-      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><span class="eyebrow">21 RECIPIENTS SELECTED</span><h2>Major Awards</h2><p>All 21 recipients are locked. Each category has exactly one winner. The awardees and their photos remain hidden until your reveal.</p><button class="gold-button" id="revealMajorAwards">REVEAL 21 MAJOR AWARDS</button><button class="outline-button" id="regenerateMajorAwards">REGENERATE RECIPIENTS</button></div></div>';
+      host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><span class="eyebrow">'+(getActiveSeason()===2?'26':'21')+' RECIPIENTS SELECTED</span><h2>Major Awards</h2><p>All '+(getActiveSeason()===2?'26':'21')+' recipients are locked. Each category has exactly one winner. The awardees and their photos remain hidden until your reveal.</p><button class="gold-button" id="revealMajorAwards">REVEAL '+(getActiveSeason()===2?'26':'21')+' MAJOR AWARDS</button><button class="outline-button" id="regenerateMajorAwards">REGENERATE RECIPIENTS</button></div></div>';
       bindAwardTabs();
       document.getElementById('revealMajorAwards').addEventListener('click',()=>{window.UMOWSeasonStore.set('major_awards_revealed',true);renderAwardsGallery('Major');});
       document.getElementById('regenerateMajorAwards').addEventListener('click',()=>{if(confirm('Regenerate all 21 recipients? Existing award-specific photos will be replaced.')){window.UMOWSeasonStore.remove('major_award_results');generateMajorAwards();}});
@@ -308,7 +337,7 @@ async function renderAwardsGallery(activeTab='Minor') {
     const ballots=Array.isArray(results.votes)?results.votes:[];
     const voteRows=Object.entries(results.tally||{}).map(([id,count])=>({person:byId.get(id),count:Number(count)||0})).filter(x=>x.person).sort((x,y)=>y.count-x.count||x.person.name.localeCompare(y.person.name));
     const official=entries.find(entry=>entry.key==='major-21'),winner=official?byId.get(official.contestantId):null;
-    host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • 21 OFFICIAL RECIPIENTS</div>'+tabMarkup+'<h2>Major Awards Gallery</h2><p class="score-instructions">Tap any portrait to view it larger. Each award entry keeps its own uploaded photo.</p><button class="outline-button" id="showCongenialityVotes">VIEW CONGENIALITY VOTES</button><section class="congeniality-votes" id="congenialityVotes" hidden><h2>Mr. Congeniality Voting Results</h2><p class="score-instructions">Official winner: <strong>'+escapeHTML(winner?.name||'Unavailable')+'</strong> · '+escapeHTML((winner?.country||'').toUpperCase())+'. Saved ballots only — no new votes have been generated.</p><h3>Vote Ranking</h3><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>VOTES</th></tr></thead><tbody>'+voteRows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(x.person.name)+'</td><td>'+escapeHTML((x.person.country||'').toUpperCase())+'</td><td>'+x.count+'</td></tr>').join('')+'</tbody></table></div><h3>Individual Ballots</h3><div class="score-table-wrap"><table class="score-table"><thead><tr><th>VOTER</th><th>VOTED FOR</th></tr></thead><tbody>'+ballots.map(b=>{const v=byId.get(b.voterId),p=byId.get(b.choiceId);return v&&p?'<tr><td>'+escapeHTML(v.name)+' ('+escapeHTML(v.country||'')+')</td><td>'+escapeHTML(p.name)+' ('+escapeHTML(p.country||'')+')</td></tr>':'';}).join('')+'</tbody></table></div></section><div class="major-award-grid">'+entries.map(entry=>{const person=byId.get(entry.contestantId);return '<article class="major-award-card"><button type="button" class="major-award-photo major-photo-view" id="majorPhoto-'+escapeHTML(entry.key)+'" aria-label="Enlarge '+escapeHTML(entry.title)+'"><span>AWARD PORTRAIT</span></button><div class="major-award-copy"><span>MAJOR AWARD RECIPIENT</span><h3>'+escapeHTML(entry.title)+'</h3><strong>'+escapeHTML(person.name)+'</strong><small>'+escapeHTML((person.country||'').toUpperCase())+'</small><label class="major-photo-upload">UPLOAD / REPLACE PHOTO<input type="file" accept="image/*" data-major-upload="'+escapeHTML(entry.key)+'"></label></div></article>';}).join('')+'</div><div class="major-photo-lightbox" id="majorPhotoLightbox" hidden><button type="button" id="closeMajorPhoto">CLOSE ✕</button><img id="majorPhotoLarge" alt="Award portrait enlarged"><p id="majorPhotoCaption"></p></div></div>';
+    host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • '+(getActiveSeason()===2?'26':'21')+' OFFICIAL RECIPIENTS</div>'+tabMarkup+'<h2>Major Awards Gallery</h2><p class="score-instructions">Tap any portrait to view it larger. Each award entry keeps its own uploaded photo.</p><button class="outline-button" id="showCongenialityVotes">VIEW CONGENIALITY VOTES</button><section class="congeniality-votes" id="congenialityVotes" hidden><h2>Mr. Congeniality Voting Results</h2><p class="score-instructions">Official winner: <strong>'+escapeHTML(winner?.name||'Unavailable')+'</strong> · '+escapeHTML((winner?.country||'').toUpperCase())+'. Saved ballots only — no new votes have been generated.</p><h3>Vote Ranking</h3><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>VOTES</th></tr></thead><tbody>'+voteRows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(x.person.name)+'</td><td>'+escapeHTML((x.person.country||'').toUpperCase())+'</td><td>'+x.count+'</td></tr>').join('')+'</tbody></table></div><h3>Individual Ballots</h3><div class="score-table-wrap"><table class="score-table"><thead><tr><th>VOTER</th><th>VOTED FOR</th></tr></thead><tbody>'+ballots.map(b=>{const v=byId.get(b.voterId),p=byId.get(b.choiceId);return v&&p?'<tr><td>'+escapeHTML(v.name)+' ('+escapeHTML(v.country||'')+')</td><td>'+escapeHTML(p.name)+' ('+escapeHTML(p.country||'')+')</td></tr>':'';}).join('')+'</tbody></table></div></section><div class="major-award-grid">'+entries.map(entry=>{const person=byId.get(entry.contestantId);return '<article class="major-award-card"><button type="button" class="major-award-photo major-photo-view" id="majorPhoto-'+escapeHTML(entry.key)+'" aria-label="Enlarge '+escapeHTML(entry.title)+'"><span>AWARD PORTRAIT</span></button><div class="major-award-copy"><span>MAJOR AWARD RECIPIENT</span><h3>'+escapeHTML(entry.title)+'</h3><strong>'+escapeHTML(person.name)+'</strong><small>'+escapeHTML((person.country||'').toUpperCase())+'</small><label class="major-photo-upload">UPLOAD / REPLACE PHOTO<input type="file" accept="image/*" data-major-upload="'+escapeHTML(entry.key)+'"></label></div></article>';}).join('')+'</div><div class="major-photo-lightbox" id="majorPhotoLightbox" hidden><button type="button" id="closeMajorPhoto">CLOSE ✕</button><img id="majorPhotoLarge" alt="Award portrait enlarged"><p id="majorPhotoCaption"></p></div></div>';
     bindAwardTabs();
     document.getElementById('showCongenialityVotes').addEventListener('click',()=>{const panel=document.getElementById('congenialityVotes');panel.hidden=!panel.hidden;document.getElementById('showCongenialityVotes').textContent=panel.hidden?'VIEW CONGENIALITY VOTES':'HIDE CONGENIALITY VOTES';});
     document.getElementById('closeMajorPhoto').addEventListener('click',()=>document.getElementById('majorPhotoLightbox').hidden=true);
@@ -378,7 +407,7 @@ async function renderAwardCeremony(kind){
   const awards=await getCeremonyAwards(kind);
   const stateKey=ceremonyStateKey(kind);
   let state=window.UMOWSeasonStore.get(stateKey,null);
-  const label=isMajor?'21 Major Awards':'Preliminary Minor Awards';
+  const label=isMajor?(getActiveSeason()===2?'26 Major Awards':'21 Major Awards'):'Preliminary Minor Awards';
   if(!awards){
     host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL AWARDING</div><div class="ceremony-stage"><span class="ceremony-kicker">THE AWARDING CEREMONY</span><h2>'+label+'</h2><p>'+(isMajor?'Generate the 21 Major Awards recipients in Awards Gallery before starting this ceremony.':'Complete all 15 preliminary challenges before the Minor Awards ceremony can begin.')+'</p><button class="gold-button" id="ceremonyPrerequisite">'+(isMajor?'OPEN MAJOR AWARDS GALLERY':'OPEN PRELIMINARY CHALLENGES')+'</button></div></div>';
     document.getElementById('ceremonyPrerequisite').addEventListener('click',()=>showPage(isMajor?'Awards Gallery':'Preliminary Challenges'));
