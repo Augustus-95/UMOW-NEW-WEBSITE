@@ -387,3 +387,13 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .top15-announcement .ceremony-portrait{aspect-ratio:3/4;max-height:560px}
 @media(min-width:700px) and (max-width:1100px){.top15-announcement .ceremony-stage{padding:48px 34px}.top15-announcement .ceremony-recipient{width:min(390px,76%)}}
 @media(max-width:699px){.top15-announcement .ceremony-recipient{width:min(300px,88%);min-width:0}.top15-announcement .ceremony-stage{padding:34px 18px}}
+
+
+/* Click-to-enlarge swimwear gallery photos */
+.swimwear-gallery-photo.swimwear-photo-view{display:block;width:100%;padding:0;cursor:zoom-in;transition:transform .18s ease,box-shadow .18s ease}
+.swimwear-gallery-photo.swimwear-photo-view:hover{transform:translateY(-2px);box-shadow:0 0 0 2px rgba(240,217,154,.55),0 8px 22px #0008}
+.swimwear-photo-lightbox[hidden]{display:none!important}
+.swimwear-photo-lightbox{position:fixed;z-index:10000;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;background:rgba(1,7,15,.96)}
+.swimwear-photo-lightbox img{max-width:min(88vw,620px);max-height:78vh;object-fit:contain;border:4px solid #c6a35d;border-radius:6px;box-shadow:0 15px 50px #000b}
+.swimwear-photo-lightbox button{align-self:flex-end;border:1px solid var(--gold);padding:10px 16px;background:#10243b;color:var(--gold2);cursor:pointer}
+.swimwear-photo-lightbox p{color:var(--gold2);text-align:center;font:700 11px Montserrat,sans-serif;letter-spacing:1px}
