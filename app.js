@@ -321,9 +321,35 @@ async function renderAwardsGallery(activeTab='Minor') {
     }
     return;
   }
-  const specialEntries=window.UMOWSeasonStore.get('special_awards_gallery',[]);
-  host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<h2>Special Awards Gallery</h2><div class="award-gallery-empty"><span>✧</span><strong>'+specialEntries.length+' SPECIAL AWARDS ARCHIVED</strong><small>Special Awards will be configured separately.</small></div></div>';
+  const people=await getContestants(),byId=new Map(people.map(person=>[person.id,person]));
+  const votes=getPublicVotes(),voteWinner=people.map(person=>({person,votes:Number(votes[person.id]||0)})).sort((a,b)=>b.votes-a.votes||a.person.name.localeCompare(b.person.name))[0];
+  const swimScores=window.UMOWSeasonStore.get('swimwear_final_scores',{}),swimWinner=Object.values(swimScores).filter(row=>row&&Number.isFinite(Number(row.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
+  const formalIds=window.UMOWSeasonStore.get('formal_finalist_ids',[]),formalScores=window.UMOWSeasonStore.get('formal_final_scores',{});
+  const formalWinner=formalIds.map(id=>formalScores[id]).filter(row=>row&&Number.isFinite(Number(row.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
+  const grandFinalists=await getGrandFinalists(),directorWinners=grandFinalists.length===7?getDirectorChoiceWinner(grandFinalists):[];
+  const getPerson=id=>byId.get(id);
+  const entries=[];
+  if(voteWinner&&voteWinner.votes>0&&window.UMOWSeasonStore.get('peoples_choice_announcement_progress',{}).complete){
+    entries.push({title:"PEOPLE'S CHOICE AWARDEE",person:voteWinner.person,photo:voteWinner.person.photo,photoKind:'blob'});
+  }
+  if(directorWinners.length&&window.UMOWSeasonStore.get('director_choice_award_progress',{}).complete){
+    for(const winner of directorWinners){const photo=await getFormalPhoto(winner.id);entries.push({title:"DIRECTOR'S CHOICE",person:winner.person,photo:photo?.dataUrl||winner.person.photo,photoKind:photo?.dataUrl?'url':'blob'});}
+  }
+  if(swimWinner){
+    const person=getPerson(swimWinner.contestantId);if(person){const photo=await getSwimwearPhoto(person.id);entries.push({title:'SWIMWEAR EXCELLENCE',person,photo:photo?.dataUrl||person.photo,photoKind:photo?.dataUrl?'url':'blob'});}
+  }
+  if(formalWinner){
+    const person=getPerson(formalWinner.contestantId);if(person){const photo=await getFormalPhoto(person.id);entries.push({title:'FORMAL EXCELLENCE',person,photo:photo?.dataUrl||person.photo,photoKind:photo?.dataUrl?'url':'blob'});}
+  }
+  const requiredTitles=["PEOPLE'S CHOICE AWARDEE","DIRECTOR'S CHOICE","SWIMWEAR EXCELLENCE","FORMAL EXCELLENCE"];
+  const missing=requiredTitles.filter(title=>!entries.some(entry=>entry.title===title));
+  host.innerHTML='<div class="award-gallery special-awards-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • GRAND FINALS RECOGNITION</div>'+tabMarkup+'<h2>Special Awards Gallery</h2><p class="score-instructions">Four distinguished recognitions celebrating the audience favorite and excellence across the three final competitions.</p>'+(missing.length?'<div class="reveal-gate"><h3>Special Awards are not ready yet</h3><p>Complete the required announcement and scoring stages to archive all four awardees. Still pending: '+missing.map(escapeHTML).join(' • ')+'.</p></div>':'<div class="special-award-grid">'+entries.map((entry,index)=>'<article class="special-award-card"><button type="button" class="special-award-photo" data-special-photo="'+index+'" aria-label="Enlarge '+escapeHTML(entry.title)+' portrait">'+(entry.photo?'<img src="'+(entry.photoKind==='url'?entry.photo:photoURL(entry.photo))+'" alt="'+escapeHTML(entry.person.name)+'">':'<span class="special-photo-missing">PHOTO UNAVAILABLE</span>')+'</button><div class="special-award-copy"><span class="special-award-label">SPECIAL RECOGNITION</span><h3>'+escapeHTML(entry.title)+'</h3><strong>'+escapeHTML(entry.person.name)+'</strong><small>'+escapeHTML((entry.person.country||'').toUpperCase())+'</small></div></article>').join('')+'</div>')+'<div class="special-award-lightbox" id="specialAwardLightbox" hidden><button type="button" id="closeSpecialAwardLightbox">CLOSE ✕</button><img id="specialAwardLarge" alt="Enlarged special award portrait"><p id="specialAwardCaption"></p></div></div>';
   bindAwardTabs();
+  if(!missing.length){
+    const lightbox=document.getElementById('specialAwardLightbox');
+    document.getElementById('closeSpecialAwardLightbox').addEventListener('click',()=>{lightbox.hidden=true;document.getElementById('specialAwardLarge').src='';});
+    host.querySelectorAll('[data-special-photo]').forEach(button=>button.addEventListener('click',()=>{const entry=entries[Number(button.dataset.specialPhoto)],src=entry.photoKind==='url'?entry.photo:photoURL(entry.photo);document.getElementById('specialAwardLarge').src=src;document.getElementById('specialAwardCaption').textContent=entry.title+' — '+entry.person.name+' • '+(entry.person.country||'').toUpperCase();lightbox.hidden=false;}));
+  }
 }
 function ceremonyStateKey(kind){return kind.toLowerCase()+'_ceremony_progress';}
 async function getCeremonyAwards(kind){
