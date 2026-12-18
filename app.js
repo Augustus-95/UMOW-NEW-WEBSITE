@@ -933,6 +933,46 @@ const descriptions = {
   'Start New Season':'Create the next season while keeping previous season records separate.'
 };
 
+
+async function renderSeasonArchive(){
+ const host=document.querySelector('.workspace-panel');panelTitle.textContent="SEASON'S ARCHIVE";
+ const current=getCurrentSeason();
+ const seasonButtons=Array.from({length:current},(_,i)=>current-i).map(n=>'<button type="button" class="season-archive-pick '+(n===current?'selected':'')+'" data-archive-season="'+n+'">SEASON '+n+'</button>').join('');
+ host.innerHTML='<div class="season-archive-page"><header class="season-archive-heading"><span>ULTIMATE MAN OF THE WORLD • HISTORICAL COLLECTION</span><h2>SEASON’S ARCHIVE</h2><p>Select a completed season to revisit its official competition galleries.</p></header><nav class="season-archive-picker">'+seasonButtons+'</nav><div id="seasonArchiveContent"><div class="season-archive-empty">SELECT A SEASON TO VIEW ITS PHOTO ARCHIVES</div></div></div>';
+ host.querySelectorAll('[data-archive-season]').forEach(button=>button.addEventListener('click',()=>{
+  host.querySelectorAll('[data-archive-season]').forEach(b=>b.classList.toggle('selected',b===button));
+  loadSeasonArchive(Number(button.dataset.archiveSeason));
+ }));
+ if(current) await loadSeasonArchive(current);
+ async function loadSeasonArchive(season){
+  const content=document.getElementById('seasonArchiveContent');if(!content)return;
+  content.innerHTML='<div class="season-archive-empty">LOADING SEASON '+season+' ARCHIVE…</div>';
+  const previous=localStorage.getItem(ACTIVE_SEASON_KEY);
+  localStorage.setItem(ACTIVE_SEASON_KEY,String(season));
+  try{
+   const people=(await dbRequest('readonly',store=>store.index('season').getAll(season)))||[];
+   const byId=new Map(people.map(p=>[p.id,p]));
+   const swimIds=window.UMOWSeasonStore.get('swimwear_finalist_ids',[]);
+   const formalIds=window.UMOWSeasonStore.get('formal_finalist_ids',[]);
+   const swimCards=[];
+   for(const id of swimIds){const person=byId.get(id);if(!person)continue;const photo=await getSwimwearPhoto(id);swimCards.push({person,photo:photo?.dataUrl||''});}
+   const formalCards=[];
+   for(const id of formalIds){const person=byId.get(id);if(!person)continue;const photo=await getFormalPhoto(id);formalCards.push({person,photo:photo?.dataUrl||''});}
+   const grand=await getGrandFinalists();
+   const top7=grand.sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
+   const kingCards=[];
+   for(let i=0;i<top7.length;i++){
+    const row=top7[i],person=row.person,key=season+'|crown-kings-photo|'+person.id;
+    const [saved,formal]=await Promise.all([swimwearDBRequest('readonly',store=>store.get(key)),getFormalPhoto(person.id)]);
+    kingCards.push({person,rank:i+1,photo:saved?.dataUrl||formal?.dataUrl||(person.photo?photoURL(person.photo):'')});
+   }
+   const titleFor=rank=>({1:'ULTIMATE MAN OF THE WORLD',2:'MR. INTERNATIONAL',3:'MR. SUPRANATIONAL',4:'MR. GRAND INTERNATIONAL',5:'MR. MANHUNT INTERNATIONAL',6:'1ST RUNNER-UP',7:'2ND RUNNER-UP'})[rank];
+   const photoGrid=(cards,kind)=>cards.length?'<div class="season-archive-photo-grid '+kind+'">'+cards.map((c,i)=>'<article class="season-archive-photo-card">'+(c.photo?'<img src="'+c.photo+'" alt="'+escapeHTML(c.person.name)+'">':'<div class="season-archive-no-photo">PHOTO NOT AVAILABLE</div>')+'<div><strong>'+escapeHTML(c.person.name)+'</strong><small>'+escapeHTML((c.person.country||'').toUpperCase())+'</small></div></article>').join('')+'</div>':'<p class="season-archive-empty">No saved photos found for this section.</p>';
+   content.innerHTML='<div class="season-archive-season-title"><h3>SEASON '+season+'</h3><span>OFFICIAL PHOTO COLLECTION</span></div><section class="season-archive-section"><header><h3>SWIMWEAR COMPETITION</h3><span>TOP 35 / 36 • '+swimCards.length+' PHOTOS</span></header>'+photoGrid(swimCards,'swim-archive-grid')+'</section><section class="season-archive-section"><header><h3>FORMAL WEAR COMPETITION</h3><span>TOP 15 • '+formalCards.length+' PHOTOS</span></header>'+photoGrid(formalCards,'formal-archive-grid')+'</section><section class="season-archive-section"><header><h3>CROWNED KINGS</h3><span>TOP 7 • WINNER TO 7TH PLACE • '+kingCards.length+' PHOTOS</span></header>'+photoGrid(kingCards,'kings-archive-grid')+'</section>';
+  }catch(error){console.error(error);content.innerHTML='<p class="season-archive-empty">Unable to load this season’s archive. Please try again.</p>';}
+  finally{if(previous===null)localStorage.removeItem(ACTIVE_SEASON_KEY);else localStorage.setItem(ACTIVE_SEASON_KEY,previous);}
+ }
+}
 async function renderFinalistsGallery(){
  const host=document.querySelector('.workspace-panel');panelTitle.textContent='FINALISTS GALLERY';
  const progress=window.UMOWSeasonStore.get('final_placement_announcement_progress',{});
@@ -1106,6 +1146,7 @@ function showPage(pageName) {
     else if (pageName === "King's Gallery") renderKingsGallery();
     else if (pageName === 'Crowned Kings Gallery') renderCrownKingsGallery();
     else if (pageName === 'Hall of Fame') renderHallOfFame();
+    else if (pageName === 'Season\'s Archive') renderSeasonArchive();
     else if (pageName === 'Minor Awards Announcement') renderAwardCeremony('Minor');
     else if (pageName === 'Major Awards Announcement') renderAwardCeremony('Major');
     else if (pageName === 'Top 35 / 36 Announcement') renderTop35Announcement();
