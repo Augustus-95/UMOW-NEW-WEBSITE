@@ -470,6 +470,12 @@ function renderSwimwearScoreboard(){
   const rows=people.map(id=>results[id]).filter(Boolean).sort((a,b)=>b.average-a.average);
   host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • 16 JUDGES • DIRECTOR IS JUDGE 16</div><h2>Swimwear Scoreboard</h2><p class="score-instructions">Each average is the equally weighted total of 15 simulated judges and the Director’s manual score, divided by 16.</p><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>15 JUDGES</th><th>DIRECTOR (16)</th><th>FINAL AVERAGE</th></tr></thead><tbody>'+rows.map((row,index)=>'<tr><td>'+(index+1)+'</td><td>'+escapeHTML(row.name)+'</td><td>'+escapeHTML((row.country||'').toUpperCase())+'</td><td>'+row.judgeScores.reduce((sum,value)=>sum+value,0).toFixed(2)+'</td><td>'+Number(row.directorScore).toFixed(2)+'</td><td>'+Number(row.average).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div></div>';
 }
+function renderFormalWearIntroduction(){
+  const host=document.querySelector('.workspace-panel');
+  panelTitle.textContent='FORMAL WEAR COMPETITION';
+  host.innerHTML='<div class="swimwear-intro formalwear-intro"><div class="eyebrow">SEASON '+getActiveSeason()+' • GRAND FINALS</div><h2>THE FORMAL WEAR COMPETITION</h2><p class="swimwear-intro-lead">Elegance. Individuality. International excellence.</p><div class="swimwear-banner-frame"><img src="./formalwear-intro-banner.png" alt="Ultimate Man of the World Formal Wear Competition official introduction banner"></div><p class="swimwear-intro-copy">Witness our finalists take the grand stage in distinctive formal creations, refined tailoring, bold colors, and individual expressions of modern pageant elegance.</p><button class="gold-button swimwear-enter" id="enterFormalWearCompetition">ENTER FORMAL WEAR COMPETITION</button><p class="swimwear-intro-note">OFFICIAL INTRODUCTION • MIDNIGHT NAVY &amp; GOLD</p></div>';
+  document.getElementById('enterFormalWearCompetition').addEventListener('click',()=>showPage('Formal Wear Studio'));
+}
 function renderSwimwearIntroduction(){
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent='SWIMWEAR COMPETITION';
@@ -667,6 +673,7 @@ const descriptions = {
   'Swimwear Studio':'Manage the swimwear competition gallery and contestants.',
   'Swimwear Scoreboard':'Review swimwear scores and rankings.',
   'Top 15 Announcement':'Reveal the fifteen swimwear finalists.',
+  'Formal Wear Introduction':'Official opening presentation for the formal wear competition.',
   'Formal Wear Studio':'Manage formal wear photos and competition presentation.',
   'Formal Wear Scoreboard':'Review formal wear scores and rankings.',
   'Top 7 Announcement':'Reveal the seven finalists advancing to Q and A.',
@@ -702,6 +709,7 @@ function showPage(pageName) {
     else if (pageName === 'Top 35 / 36 Announcement') renderTop35Announcement();
     else if (pageName === 'Public Voting') renderPublicVoting();
     else if (pageName === 'People\'s Choice Announcement') renderPeoplesChoiceAnnouncement();
+    if (pageName === 'Formal Wear Introduction') renderFormalWearIntroduction();
     if (pageName === 'Swimwear Introduction') renderSwimwearIntroduction();
     else if (pageName === 'Swimwear Studio') renderSwimwearStudio();
     else if (pageName === 'Swimwear Scoreboard') renderSwimwearScoreboard();
