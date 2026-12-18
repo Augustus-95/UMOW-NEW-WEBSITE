@@ -326,7 +326,15 @@ async function getCeremonyAwards(kind){
   }
   if(!allPreliminaryComplete())return null;
   const people=await getContestants();
-  return calculateMinorAwards(people).map(award=>({title:award.title,recipients:award.winners}));
+  // Flatten every awardee into an individual ceremony entry. A contestant who wins
+  // multiple categories is intentionally repeated once for each separate award.
+  return calculateMinorAwards(people).flatMap(award=>award.winners.map(person=>({
+    title:award.title,
+    recipients:[people.find(candidate=>candidate.id===person.id)||person],
+    awardType:award.type,
+    challenge:award.challenge||null,
+    average:award.average
+  })));
 }
 async function renderAwardCeremony(kind){
   const host=document.querySelector('.workspace-panel'),isMajor=kind==='Major';
