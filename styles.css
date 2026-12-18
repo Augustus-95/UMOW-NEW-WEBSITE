@@ -330,3 +330,15 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
   .top35-board-card span{font-size:11px}
   .top35-board-card small{font-size:8px}
 }
+
+/* Swimwear competition official introduction */
+.swimwear-intro{width:100%;text-align:center;padding:8px 0 18px}
+.swimwear-intro>h2{margin:10px 0;color:var(--gold2);font:600 clamp(25px,3.5vw,40px) Cinzel,serif}
+.swimwear-intro-lead{margin:0 auto 22px;color:#d8c28d;font:italic 500 17px "Cormorant Garamond",Georgia,serif;letter-spacing:1px}
+.swimwear-banner-frame{width:100%;overflow:hidden;border:2px solid #c6a35d;border-radius:10px;background:#071426;box-shadow:0 16px 42px #0008}
+.swimwear-banner-frame img{display:block;width:100%;height:auto;object-fit:contain}
+.swimwear-intro-copy{max-width:760px;margin:22px auto;color:#c4ceda;font-size:13px;line-height:1.8}
+.swimwear-enter{min-width:min(100%,340px);padding:16px 24px;font-size:11px;letter-spacing:1.4px}
+.swimwear-intro-note{margin:18px 0 0;color:var(--gold);font:700 9px Montserrat,sans-serif;letter-spacing:2px}
+@media(min-width:700px) and (max-width:1100px){.swimwear-intro{padding:10px 8px 22px}.swimwear-banner-frame{border-width:3px}.swimwear-enter{min-height:54px;font-size:12px}}
+@media(max-width:600px){.swimwear-intro-lead{font-size:15px}.swimwear-intro-copy{font-size:12px}.swimwear-enter{width:100%}}
