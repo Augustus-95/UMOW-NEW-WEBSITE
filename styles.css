@@ -640,3 +640,29 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .finalist-award-chips{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:thin}
 .finalist-award-chips span{flex:0 0 auto;padding:7px 11px;border:1px solid rgba(211,181,112,.42);border-radius:20px;color:#f0dfb5;background:rgba(211,181,112,.08);font-size:10px;white-space:nowrap}
 @media(max-width:650px){.finalists-archive-grid{grid-template-columns:1fr;gap:18px}.finalist-archive-banner{padding:22px 28px}.finalist-archive-banner:before{left:8px}.finalist-archive-banner:after{right:8px}.finalist-archive-photos{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:12px}.finalist-archive-photo-card{gap:6px}.archive-upload-label{font-size:8px;padding:6px 4px}.finalist-archive-banner{padding:16px 10px}.finalist-archive-photos{gap:10px;padding:12px}.finalist-archive-photo-card:first-child{width:min(78%,240px)}}
+
+
+/* Finalists Gallery: one full-width contestant profile per row */
+.finalists-archive-grid{grid-template-columns:minmax(0,1fr)!important;gap:26px!important}
+.finalist-archive-card{width:100%;max-width:none}
+@media(max-width:650px){.finalists-archive-grid{grid-template-columns:minmax(0,1fr)!important;gap:18px!important}}
+
+/* Desktop/tablet collapsible icon-only sidebar */
+@media(min-width:701px){
+  .menu-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:36px;padding:0;font-size:18px;cursor:pointer}
+  .sidebar{transition:width .22s ease,flex-basis .22s ease,padding .22s ease}
+  .sidebar.collapsed{width:76px;flex-basis:76px;padding-left:9px;padding-right:9px}
+  .sidebar.collapsed .brand-name,
+  .sidebar.collapsed .brand-season,
+  .sidebar.collapsed .nav-item span,
+  .sidebar.collapsed .nav-caption,
+  .sidebar.collapsed .sidebar-foot{display:none!important}
+  .sidebar.collapsed .brand{padding:8px 2px 16px}
+  .sidebar.collapsed .crown{font-size:28px}
+  .sidebar.collapsed .navigation{padding-top:12px}
+  .sidebar.collapsed .nav-item{justify-content:center;gap:0;padding:12px 4px;font-size:17px;min-height:42px}
+  .sidebar.collapsed .nav-item.subnav{font-size:0;padding:10px 4px;margin-left:0;border-left:0;text-align:center}
+  .sidebar.collapsed .nav-item.subnav:before{content:"◆";font-size:11px;color:currentColor}
+  .sidebar.collapsed .nav-item:hover:after,
+  .sidebar.collapsed .nav-item:focus-visible:after{content:attr(data-page);position:absolute;left:84px;z-index:30;padding:7px 10px;border:1px solid var(--gold);border-radius:5px;background:#10243b;color:var(--gold2);font:600 10px Montserrat,sans-serif;white-space:nowrap}
+}
