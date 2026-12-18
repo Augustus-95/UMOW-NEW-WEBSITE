@@ -120,6 +120,8 @@
       <section class="page" id="page-Contestants">
         <div class="page-heading"><div class="eyebrow"><span data-season-label>SEASON 1</span> • OFFICIAL ROSTER</div><h1>Contestants</h1><p>Browse, open, edit, or remove registered contestant profiles.</p></div>
         <div class="roster-toolbar"><span id="rosterCount">0 CONTESTANTS REGISTERED</span><button class="outline-button" data-page="Registration">＋ REGISTER CONTESTANT</button></div>
+        <div class="roster-search"><span aria-hidden="true">⌕</span><input id="contestantSearch" type="search" placeholder="Search by contestant name, country, or occupation…" autocomplete="off" aria-label="Search contestants"><button type="button" id="clearContestantSearch" aria-label="Clear search">CLEAR</button></div>
+        <p class="roster-search-status" id="rosterSearchStatus" aria-live="polite"></p>
         <div class="contestant-grid" id="contestantGrid"></div>
         <div class="empty-roster" id="emptyRoster"><span>♛</span><h2>No contestants registered yet</h2><p>Your registered contestants will appear here automatically.</p><button class="gold-button" data-page="Registration">REGISTER FIRST CONTESTANT</button></div>
       </section>
