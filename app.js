@@ -316,6 +316,52 @@ async function renderAwardsGallery(activeTab='Minor') {
   host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<h2>Special Awards Gallery</h2><div class="award-gallery-empty"><span>✧</span><strong>'+specialEntries.length+' SPECIAL AWARDS ARCHIVED</strong><small>Special Awards will be configured separately.</small></div></div>';
   bindAwardTabs();
 }
+function ceremonyStateKey(kind){return kind.toLowerCase()+'_ceremony_progress';}
+async function getCeremonyAwards(kind){
+  if(kind==='Major'){
+    const results=majorAwardResults();
+    if(!results)return null;
+    const people=await getContestants(),byId=new Map(people.map(person=>[person.id,person]));
+    return results.entries.map(entry=>({title:entry.title,recipients:[byId.get(entry.contestantId)].filter(Boolean)})).filter(item=>item.recipients.length);
+  }
+  if(!allPreliminaryComplete())return null;
+  const people=await getContestants();
+  return calculateMinorAwards(people).map(award=>({title:award.title,recipients:award.winners}));
+}
+async function renderAwardCeremony(kind){
+  const host=document.querySelector('.workspace-panel'),isMajor=kind==='Major';
+  const pageName=isMajor?'Major Awards Announcement':'Minor Awards Announcement';
+  panelTitle.textContent=kind.toUpperCase()+' AWARDS CEREMONY';
+  const awards=await getCeremonyAwards(kind);
+  const stateKey=ceremonyStateKey(kind);
+  let state=window.UMOWSeasonStore.get(stateKey,null);
+  const label=isMajor?'21 Major Awards':'Preliminary Minor Awards';
+  if(!awards){
+    host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL AWARDING</div><div class="ceremony-stage"><span class="ceremony-kicker">THE AWARDING CEREMONY</span><h2>'+label+'</h2><p>'+(isMajor?'Generate the 21 Major Awards recipients in Awards Gallery before starting this ceremony.':'Complete all 15 preliminary challenges before the Minor Awards ceremony can begin.')+'</p><button class="gold-button" id="ceremonyPrerequisite">'+(isMajor?'OPEN MAJOR AWARDS GALLERY':'OPEN PRELIMINARY CHALLENGES')+'</button></div></div>';
+    document.getElementById('ceremonyPrerequisite').addEventListener('click',()=>showPage(isMajor?'Awards Gallery':'Preliminary Challenges'));
+    return;
+  }
+  if(!state||!state.started){
+    host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL AWARDING</div><div class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">THE AWARDING CEREMONY</span><h2>'+label+'</h2><p>Present each award title first, then reveal the recipient using the original registration portrait. Your progress will be saved automatically.</p><div class="ceremony-count">'+awards.length+' AWARD CATEGORIES</div><button class="gold-button" id="startAwardCeremony">START '+kind.toUpperCase()+' AWARDS CEREMONY</button></div></div>';
+    document.getElementById('startAwardCeremony').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{started:true,index:0,revealed:false,complete:false});renderAwardCeremony(kind);});
+    return;
+  }
+  if(state.complete||state.index>=awards.length){
+    host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL AWARDING</div><div class="ceremony-stage ceremony-finished"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">CEREMONY COMPLETED</span><h2>'+kind+' Awards</h2><p>All '+awards.length+' award categories have been presented.</p><button class="outline-button" id="restartAwardCeremony">RESTART CEREMONY</button></div></div>';
+    document.getElementById('restartAwardCeremony').addEventListener('click',()=>{if(confirm('Restart the '+kind+' Awards Ceremony from the first award?')){window.UMOWSeasonStore.set(stateKey,{started:true,index:0,revealed:false,complete:false});renderAwardCeremony(kind);}});
+    return;
+  }
+  const current=awards[state.index],recipientList=current.recipients;
+  const progress=Math.round((state.index/awards.length)*100);
+  host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • '+kind.toUpperCase()+' AWARDS</div><div class="ceremony-progress"><span>AWARD '+(state.index+1)+' OF '+awards.length+'</span><span>'+progress+'% COMPLETE</span></div><div class="ceremony-progress-track"><span style="width:'+progress+'%"></span></div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">THE AWARD GOES TO</span><h2>'+escapeHTML(current.title)+'</h2><div class="ceremony-title-rule"></div>'+(state.revealed?'<div class="ceremony-recipients">'+recipientList.map(person=>'<article class="ceremony-recipient"><div class="ceremony-portrait" data-ceremony-person="'+escapeHTML(person.id)+'"></div><div class="ceremony-recipient-name">'+escapeHTML(person.name)+'</div><div class="ceremony-recipient-country">'+escapeHTML((person.country||'').toUpperCase())+'</div></article>').join('')+'</div>':'<p class="ceremony-prompt">And the recipient is…</p>')+'<div class="ceremony-controls">'+(state.revealed?'<button class="gold-button" id="nextCeremonyAward">'+(state.index===awards.length-1?'FINISH CEREMONY':'NEXT AWARD')+'</button>':'<button class="gold-button" id="revealCeremonyAwardee">REVEAL AWARDEE</button>')+'</div></section><p class="ceremony-footnote">Original contestant registration portraits are used for this presentation.</p></div>';
+  if(state.revealed){
+    const people=await getContestants(),byId=new Map(people.map(person=>[person.id,person]));
+    for(const person of recipientList){const full=byId.get(person.id)||person,node=host.querySelector('[data-ceremony-person="'+CSS.escape(person.id)+'"]');if(node&&full.photo){const img=document.createElement('img');img.alt=full.name;img.src=photoURL(full.photo);node.appendChild(img);}}
+    document.getElementById('nextCeremonyAward').addEventListener('click',()=>{const next=state.index+1;window.UMOWSeasonStore.set(stateKey,next>=awards.length?{...state,index:next,complete:true}:{...state,index:next,revealed:false});renderAwardCeremony(kind);});
+  }else{
+    document.getElementById('revealCeremonyAwardee').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{...state,revealed:true});renderAwardCeremony(kind);});
+  }
+}
 function bindAwardTabs(){
   document.querySelectorAll('[data-award-tab]').forEach(button=>button.addEventListener('click',()=>renderAwardsGallery(button.dataset.awardTab)));
 }
@@ -372,6 +418,8 @@ function showPage(pageName) {
     if (pageName === 'Preliminary Challenges') renderPreliminaryChallenges();
     else if (pageName === 'Scoreboard') renderOverallPreliminaryScoreboard();
     else if (pageName === 'Awards Gallery') renderAwardsGallery();
+    else if (pageName === 'Minor Awards Announcement') renderAwardCeremony('Minor');
+    else if (pageName === 'Major Awards Announcement') renderAwardCeremony('Major');
     else if (pageName === 'Public Voting') renderPublicVoting();
     if (pageName === 'Start New Season') {
       panelText.textContent = 'Latest season: Season ' + getCurrentSeason() + '. Starting the next season creates a separate workspace. Previous season records remain untouched.';
