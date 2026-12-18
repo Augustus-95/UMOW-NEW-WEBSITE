@@ -175,3 +175,18 @@
 
 .challenge-card-actions{display:flex;flex-direction:column;gap:7px;align-items:stretch;min-width:130px}
 @media(max-width:760px){.challenge-card-actions{grid-column:2;justify-self:start;flex-direction:row;flex-wrap:wrap}}
+
+
+/* Awards Gallery: Minor, Major and Special archive tabs */
+.award-gallery{width:100%;text-align:left}
+.award-gallery>h2{font:600 25px Cinzel,serif;color:var(--gold2);margin:22px 0 8px}
+.award-gallery-tabs{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0 22px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.award-gallery-tab{padding:11px 17px;border:1px solid var(--line);border-radius:6px;background:rgba(4,15,29,.55);color:#c4ccd6;font:600 10px Montserrat,sans-serif;letter-spacing:1px;cursor:pointer}
+.award-gallery-tab.active{background:linear-gradient(120deg,#b9954e,#f0d99a);border-color:var(--gold2);color:#101827}
+.awardee-profile{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
+.awardee-photo{width:100%;max-width:120px;aspect-ratio:2/3;overflow:hidden;border:3px solid #c6a35d;border-radius:5px;background:#071426}
+.awardee-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.award-gallery-empty{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--line);border-radius:9px;background:rgba(4,15,29,.4);text-align:center;padding:25px}
+.award-gallery-empty>span{font-size:35px;color:var(--gold)}
+.award-gallery-empty strong{font:600 11px Montserrat,sans-serif;color:var(--gold2);letter-spacing:1px}
+.award-gallery-empty small{font-size:11px;color:var(--muted)}
