@@ -576,8 +576,7 @@ async function renderTop15Announcement(){
     if(!record||!person)return null;
     const scores=Array.isArray(record.allScores)?record.allScores:[...(record.judgeScores||[]),record.directorScore];
     if(scores.length!==16||scores.some(value=>!Number.isFinite(Number(value))))return null;
-    const average=scores.reduce((sum,value)=>sum+Number(value),0)/16;
-    return {person,average};
+    return {person,average:scores.reduce((sum,value)=>sum+Number(value),0)/16};
   }).filter(Boolean).sort((a,b)=>b.average-a.average||a.person.name.localeCompare(b.person.name));
   const stateKey='top15_announcement_progress';
   let state=window.UMOWSeasonStore.get(stateKey,null);
@@ -589,6 +588,7 @@ async function renderTop15Announcement(){
     document.getElementById('openSwimwearStudioForTop15').addEventListener('click',()=>showPage('Swimwear Studio'));return;
   }
   const top15=ranked.slice(0,15),awardWinner=top15[0],remaining=top15.slice(1);
+  const galleryPeople=finalistIds.map(id=>peopleById.get(id)).filter(Boolean);
   const shuffleIds=()=>{const ids=remaining.map(row=>row.person.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}return ids;};
   if(!state||!state.started){
     host.innerHTML='<div class="award-ceremony top15-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • SWIMWEAR RESULTS</div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">SPECIAL RECOGNITION</span><h2>SWIMWEAR EXCELLENCE AWARD</h2><p>Before the Top 15 announcement, we honor the contestant with the highest average from all 16 Swimwear judges. The award recipient automatically qualifies for the Top 15.</p><div class="ceremony-count">15 FINALISTS • 16 JUDGES</div><button class="gold-button" id="beginTop15Announcement">BEGIN SPECIAL AWARD</button></section></div>';
@@ -598,38 +598,58 @@ async function renderTop15Announcement(){
     state={...state,orderIds:shuffleIds(),stage:'award',awardRevealed:false,index:0,revealed:false,complete:false};
     window.UMOWSeasonStore.set(stateKey,state);
   }
-  const photos=await Promise.all(top15.map(async row=>({id:row.person.id,data:await getSwimwearPhoto(row.person.id)})));
+  const photos=await Promise.all(galleryPeople.map(async person=>({id:person.id,data:await getSwimwearPhoto(person.id)})));
   const photoMap=new Map(photos.map(item=>[item.id,item.data?.dataUrl||'']));
   const addPortrait=(node,id,alt)=>{const src=photoMap.get(id);if(node&&src){const img=document.createElement('img');img.src=src;img.alt=alt;node.appendChild(img);}};
-  const renderWaiting=(calledIds)=>{
-    const waiting=top15.filter(row=>!calledIds.has(row.person.id));
-    return '<section class="top35-waiting"><div class="top35-waiting-heading"><div><span class="eyebrow">THE WAITING ROOM</span><h3>Still waiting to be called</h3></div><strong>'+waiting.length+' / 15</strong></div><div class="top35-portrait-board">'+waiting.map(row=>'<article class="top35-board-card"><div class="top35-board-photo" data-top15-waiting="'+escapeHTML(row.person.id)+'"></div><span>'+escapeHTML(row.person.name)+'</span><small>'+escapeHTML((row.person.country||'').toUpperCase())+'</small></article>').join('')+'</div></section>';
+  const calledIdsFor=(currentState)=>{
+    if(currentState.complete)return new Set(top15.map(row=>row.person.id));
+    if(currentState.stage==='award')return new Set(currentState.awardRevealed?[awardWinner.person.id]:[]);
+    return new Set([awardWinner.person.id,...currentState.orderIds.slice(0,Math.min(14,Number(currentState.index||0)+(currentState.revealed?1:0)))]);
   };
-  const attachWaiting=(calledIds)=>{top15.filter(row=>!calledIds.has(row.person.id)).forEach(row=>{const node=host.querySelector('[data-top15-waiting="'+CSS.escape(row.person.id)+'"]');addPortrait(node,row.person.id,row.person.name+' swimwear photo');});};
+  const renderWaiting=(calledIds)=>{
+    const waiting=galleryPeople.filter(person=>!calledIds.has(person.id));
+    return '<section class="top35-waiting"><div class="top35-waiting-heading"><div><span class="eyebrow">THE WAITING ROOM</span><h3>Still waiting to be called</h3></div><strong>'+waiting.length+' / '+galleryPeople.length+'</strong></div><div class="top35-portrait-board">'+waiting.map(person=>'<button type="button" class="top35-board-card top15-photo-button" data-top15-waiting="'+escapeHTML(person.id)+'" aria-label="Enlarge '+escapeHTML(person.name)+' photo"><span class="top35-board-photo"></span><span>'+escapeHTML(person.name)+'</span><small>'+escapeHTML((person.country||'').toUpperCase())+'</small></button>').join('')+'</div></section>';
+  };
+  const attachWaiting=(calledIds)=>{
+    galleryPeople.filter(person=>!calledIds.has(person.id)).forEach(person=>{
+      const node=host.querySelector('[data-top15-waiting="'+CSS.escape(person.id)+'"] .top35-board-photo');
+      addPortrait(node,person.id,person.name+' swimwear photo');
+      const button=host.querySelector('[data-top15-waiting="'+CSS.escape(person.id)+'"]');
+      if(button)button.addEventListener('click',()=>openTop15Photo(person.id,person.name));
+    });
+  };
+  const openTop15Photo=(id,name)=>{
+    const src=photoMap.get(id);if(!src)return;
+    let lightbox=document.getElementById('top15PhotoLightbox');
+    if(!lightbox){lightbox=document.createElement('div');lightbox.id='top15PhotoLightbox';lightbox.className='major-photo-lightbox';lightbox.innerHTML='<div class="major-photo-lightbox-content"><button type="button" class="major-photo-lightbox-close" aria-label="Close">×</button><img alt=""><p></p></div>';document.body.appendChild(lightbox);lightbox.addEventListener('click',event=>{if(event.target===lightbox||event.target.closest('.major-photo-lightbox-close'))lightbox.classList.remove('open');});}
+    lightbox.querySelector('img').src=src;lightbox.querySelector('img').alt=name+' swimwear photo';lightbox.querySelector('p').textContent=name;lightbox.classList.add('open');
+  };
   if(state.complete){
-    host.innerHTML='<div class="award-ceremony top15-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL SWIMWEAR FINALISTS</div><section class="ceremony-stage ceremony-finished"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">THE FINALISTS ARE COMPLETE</span><h2>WELCOME TO THE TOP 15</h2><p>All 15 finalists have been officially announced. Selection was based exclusively on the average of all 16 Swimwear judges.</p><button class="outline-button" id="restartTop15Announcement">RESTART ANNOUNCEMENT</button></section></div>';
-    document.getElementById('restartTop15Announcement').addEventListener('click',()=>{if(confirm('Restart only the Top 15 announcement? Saved Swimwear scores and photos will remain unchanged.')){window.UMOWSeasonStore.set(stateKey,{started:true,stage:'award',awardRevealed:false,index:0,revealed:false,complete:false,orderIds:shuffleIds()});renderTop15Announcement();}});return;
+    const called=calledIdsFor(state);
+    host.innerHTML='<div class="award-ceremony top15-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL SWIMWEAR FINALISTS</div><section class="ceremony-stage ceremony-finished"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">THE FINALISTS ARE COMPLETE</span><h2>WELCOME TO THE TOP 15</h2><p>All 15 finalists have been officially announced. Selection was based exclusively on the average of all 16 Swimwear judges.</p><button class="outline-button" id="restartTop15Announcement">RESTART ANNOUNCEMENT</button></section>'+renderWaiting(called)+'</div>';
+    attachWaiting(called);
+    document.getElementById('restartTop15Announcement').addEventListener('click',()=>{if(confirm('Restart only the Top 15 announcement? Saved Swimwear scores and photos will remain unchanged.')){window.UMOWSeasonStore.set(stateKey,{started:true,stage:'award',awardRevealed:false,index:0,revealed:false,complete:false,orderIds:shuffleIds()});renderTop15Announcement();}});
+    return;
   }
   if(state.stage==='award'){
-    const called=new Set(state.awardRevealed?[awardWinner.person.id]:[]);
-    host.innerHTML='<div class="award-ceremony top15-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • SPECIAL SWIMWEAR RECOGNITION</div><div class="ceremony-progress"><span>SWIMWEAR EXCELLENCE AWARD</span><span>'+(state.awardRevealed?'WINNER REVEALED':'SPECIAL AWARD')+'</span></div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">'+(state.awardRevealed?'HIGHEST SWIMWEAR AVERAGE':'AND THE AWARD GOES TO...')+'</span><h2>SWIMWEAR EXCELLENCE AWARD</h2><div class="ceremony-title-rule"></div>'+(state.awardRevealed?'<div class="ceremony-recipients"><article class="ceremony-recipient"><div class="ceremony-portrait" id="top15AwardPortrait"></div><div class="ceremony-recipient-name">'+escapeHTML(awardWinner.person.name)+'</div><div class="ceremony-recipient-country">'+escapeHTML((awardWinner.person.country||'').toUpperCase())+'</div><div class="top35-average">'+awardWinner.average.toFixed(2)+' • 16-JUDGE AVERAGE</div></article></div><p>This award winner is automatically qualified for the Top 15.</p>':'<p class="ceremony-prompt">The contestant with the highest average from all 16 Swimwear judges will receive this special award and the first place in the Top 15.</p>')+'<div class="ceremony-controls">'+(state.awardRevealed?'<button class="gold-button" id="continueTop15Reveal">CONTINUE TO TOP 15</button>':'<button class="gold-button" id="revealSwimwearExcellence">REVEAL AWARD WINNER</button>')+'</div></section>'+renderWaiting(called)+'</div>';
+    const called=calledIdsFor(state);
+    host.innerHTML='<div class="award-ceremony top15-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • SPECIAL SWIMWEAR RECOGNITION</div><div class="ceremony-progress"><span>SWIMWEAR EXCELLENCE AWARD</span><span>'+(state.awardRevealed?'WINNER REVEALED':'SPECIAL AWARD')+'</span></div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">'+(state.awardRevealed?'SWIMWEAR EXCELLENCE AWARDEE':'AND THE AWARD GOES TO...')+'</span><h2>SWIMWEAR EXCELLENCE AWARD</h2><div class="ceremony-title-rule"></div>'+(state.awardRevealed?'<div class="ceremony-recipients"><article class="ceremony-recipient"><div class="ceremony-portrait" id="top15AwardPortrait"></div><div class="ceremony-recipient-name">'+escapeHTML(awardWinner.person.name)+'</div><div class="ceremony-recipient-country">'+escapeHTML((awardWinner.person.country||'').toUpperCase())+'</div><div class="ceremony-count">AUTOMATIC TOP 15 QUALIFIER</div></article></div><p>This award winner is automatically qualified for the Top 15.</p>':'<p class="ceremony-prompt">The contestant with the highest average from all 16 Swimwear judges will receive this special award and the first place in the Top 15.</p>')+'<div class="ceremony-controls">'+(state.awardRevealed?'<button class="gold-button" id="continueTop15Reveal">CONTINUE TO TOP 15</button>':'<button class="gold-button" id="revealSwimwearExcellence">REVEAL AWARD WINNER</button>')+'</div></section>'+renderWaiting(called)+'</div>';
     attachWaiting(called);
     if(state.awardRevealed)addPortrait(document.getElementById('top15AwardPortrait'),awardWinner.person.id,awardWinner.person.name+' swimwear photo');
     document.getElementById(state.awardRevealed?'continueTop15Reveal':'revealSwimwearExcellence').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,state.awardRevealed?{...state,stage:'top15',index:0,revealed:false}:{...state,awardRevealed:true});renderTop15Announcement();});
     return;
   }
-  const calledIds=new Set([awardWinner.person.id,...state.orderIds.slice(0,Math.min(14,Number(state.index||0)+(state.revealed?1:0)))]);
+  const calledIds=calledIdsFor(state);
   if(state.index>=14){
     window.UMOWSeasonStore.set(stateKey,{...state,complete:true});return renderTop15Announcement();
   }
   const row=remaining.find(item=>item.person.id===state.orderIds[state.index])||remaining[0];
   const progress=Math.round((state.index/14)*100);
-  host.innerHTML='<div class="award-ceremony top15-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL SWIMWEAR FINALISTS</div><div class="ceremony-progress"><span>TOP 15 • FINALIST '+(state.index+2)+' OF 15</span><span>'+progress+'% COMPLETE</span></div><div class="ceremony-progress-track"><span style="width:'+progress+'%"></span></div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">'+(state.revealed?'OFFICIAL TOP 15 FINALIST':'THE NEXT FINALIST IS...')+'</span><h2>TOP 15 QUALIFIER</h2><div class="ceremony-title-rule"></div>'+(state.revealed?'<div class="ceremony-recipients"><article class="ceremony-recipient"><div class="ceremony-portrait" id="top15CurrentPortrait"></div><div class="ceremony-recipient-name">'+escapeHTML(row.person.name)+'</div><div class="ceremony-recipient-country">'+escapeHTML((row.person.country||'').toUpperCase())+'</div><div class="top35-average">'+row.average.toFixed(2)+' • 16-JUDGE SWIMWEAR AVERAGE</div></article></div>':'<p class="ceremony-prompt">One more contestant has earned a place among the fifteen Swimwear finalists. The announcement order is randomized.</p>')+'<div class="ceremony-controls">'+(state.revealed?'<button class="gold-button" id="nextTop15Reveal">'+(state.index===13?'FINISH TOP 15 ANNOUNCEMENT':'NEXT FINALIST')+'</button>':'<button class="gold-button" id="revealTop15Finalist">REVEAL FINALIST</button>')+'</div></section>'+renderWaiting(calledIds)+'</div>';
+  host.innerHTML='<div class="award-ceremony top15-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL SWIMWEAR FINALISTS</div><div class="ceremony-progress"><span>TOP 15 • FINALIST '+(state.index+2)+' OF 15</span><span>'+progress+'% COMPLETE</span></div><div class="ceremony-progress-track"><span style="width:'+progress+'%"></span></div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">'+(state.revealed?'OFFICIAL TOP 15 FINALIST':'THE NEXT FINALIST IS...')+'</span><h2>TOP 15 QUALIFIER</h2><div class="ceremony-title-rule"></div>'+(state.revealed?'<div class="ceremony-recipients"><article class="ceremony-recipient"><div class="ceremony-portrait" id="top15CurrentPortrait"></div><div class="ceremony-recipient-name">'+escapeHTML(row.person.name)+'</div><div class="ceremony-recipient-country">'+escapeHTML((row.person.country||'').toUpperCase())+'</div><div class="ceremony-count">OFFICIAL TOP 15 FINALIST</div></article></div>':'<p class="ceremony-prompt">One more contestant has earned a place among the fifteen Swimwear finalists. The announcement order is randomized.</p>')+'<div class="ceremony-controls">'+(state.revealed?'<button class="gold-button" id="nextTop15Reveal">'+(state.index===13?'FINISH TOP 15 ANNOUNCEMENT':'NEXT FINALIST')+'</button>':'<button class="gold-button" id="revealTop15Finalist">REVEAL FINALIST</button>')+'</div></section>'+renderWaiting(calledIds)+'</div>';
   attachWaiting(calledIds);
   if(state.revealed)addPortrait(document.getElementById('top15CurrentPortrait'),row.person.id,row.person.name+' swimwear photo');
   document.getElementById(state.revealed?'nextTop15Reveal':'revealTop15Finalist').addEventListener('click',()=>{if(state.revealed){const next=state.index+1;window.UMOWSeasonStore.set(stateKey,next>=14?{...state,index:next,complete:true}:{...state,index:next,revealed:false});}else window.UMOWSeasonStore.set(stateKey,{...state,revealed:true});renderTop15Announcement();});
 }
-
 const descriptions = {
   'Registration':'Create and manage contestant profiles for the selected season.',
   'Contestants':'Browse, edit and organize the selected season’s contestant roster.',
