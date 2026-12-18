@@ -146,3 +146,29 @@
 .judge-score-grid input{padding:9px 7px;font-size:12px}
 .judge-entry-actions{display:flex;justify-content:flex-end;padding:10px 8px}
 @media(max-width:760px){.challenge-edit-card{grid-template-columns:32px minmax(0,1fr)}.challenge-score-link{grid-column:2;justify-self:start}.prelim-footer{align-items:flex-start;flex-direction:column}.judge-score-grid{grid-template-columns:repeat(3,minmax(70px,1fr))}}
+
+
+/* Preliminary simulation controls, hidden reveal gates and award gallery */
+.prelim-progress{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 12px;padding:13px 15px;border:1px solid var(--line);border-radius:7px;background:rgba(4,15,29,.55);color:var(--gold2);font:600 10px Montserrat,sans-serif;letter-spacing:1px}
+.prelim-run-all{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 20px}
+.prelim-run-all small{color:var(--muted);font-size:10px;line-height:1.5}
+.challenge-state{font:600 9px Montserrat,sans-serif;letter-spacing:1px;color:#9fc9ad}
+.challenge-run-button:disabled,.gold-button:disabled{opacity:.45;cursor:not-allowed}
+.reveal-gate{width:100%;max-width:650px;margin:auto;padding:35px 20px;text-align:center;border:1px solid var(--line);border-radius:10px;background:rgba(4,15,29,.55)}
+.reveal-gate h2{font:600 25px Cinzel,serif;color:var(--gold2);margin:14px 0}
+.reveal-gate p{font-size:12px;line-height:1.7;color:var(--muted);margin:0 auto 22px;max-width:490px}
+.judge-results-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:10px}
+.judge-results-grid span{display:flex;flex-direction:column;gap:5px;padding:9px;border:1px solid var(--line);border-radius:5px;background:#0a1b2d}
+.judge-results-grid b{font:600 8px Montserrat,sans-serif;color:var(--muted);overflow-wrap:anywhere}
+.judge-results-grid em{font:600 13px Cinzel,serif;color:var(--gold2);font-style:normal}
+.minor-award-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:20px}
+.minor-award-card{padding:17px;border:1px solid var(--line);border-radius:8px;background:linear-gradient(145deg,rgba(18,39,62,.85),rgba(5,17,31,.9));min-width:0}
+.minor-award-card>span{font:600 8px Montserrat,sans-serif;letter-spacing:1.2px;color:var(--gold)}
+.minor-award-card h3{font:600 15px Cinzel,serif;color:var(--gold2);margin:10px 0;overflow-wrap:anywhere}
+.minor-award-card>small{font-size:10px;color:var(--muted)}
+.minor-award-winners{display:flex;flex-direction:column;gap:5px;margin:14px 0}
+.minor-award-winners strong{font:600 12px Montserrat,sans-serif}
+.minor-award-winners em{font-size:9px;color:var(--muted);font-style:normal}
+.award-average{font:600 10px Montserrat,sans-serif;color:var(--gold2);letter-spacing:1px}
+@media(max-width:900px){.minor-award-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.minor-award-grid{grid-template-columns:1fr}.judge-results-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.prelim-progress{flex-direction:column}}
