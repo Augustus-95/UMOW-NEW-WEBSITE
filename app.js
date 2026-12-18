@@ -386,6 +386,44 @@ async function renderPublicVoting() {
   const people=await getContestants(),votes=getPublicVotes(),rows=people.map(person=>({person,votes:votes[person.id]||0})).sort((a,b)=>b.votes-a.votes);
   host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">SEASON '+getActiveSeason()+' • '+Object.keys(runs).length+' VOTING ROUNDS</div><h2>Public Voting Results</h2><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>TOTAL VOTES</th></tr></thead><tbody>'+rows.map((row,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(row.person.name)+'</td><td>'+escapeHTML((row.person.country||'').toUpperCase())+'</td><td>'+row.votes.toLocaleString()+'</td></tr>').join('')+'</tbody></table></div></div>';
 }
+async function renderPeoplesChoiceAnnouncement(){
+  const host=document.querySelector('.workspace-panel');
+  panelTitle.textContent="PEOPLE'S CHOICE AWARD";
+  const contestants=await getContestants(),votes=getPublicVotes(),scores=getPreliminaryScores();
+  const rows=contestants.map(person=>{
+    const averages=Array.from({length:15},(_,i)=>averageScores(scores[i]?.[person.id]||[]));
+    const average=averages.every(value=>value!==null)?averages.reduce((a,b)=>a+b,0)/15:0;
+    return {person,votes:Number(votes[person.id]||0),average};
+  }).sort((a,b)=>b.votes-a.votes||b.average-a.average||a.person.name.localeCompare(b.person.name));
+  const winner=rows[0]||null;
+  const ranked=rows.filter(row=>row.votes>0);
+  const stateKey='peoples_choice_announcement_progress';
+  let state=window.UMOWSeasonStore.get(stateKey,{started:false,revealed:false,complete:false});
+  const scoresRanked=contestants.map(person=>{
+    const averages=Array.from({length:15},(_,i)=>averageScores(scores[i]?.[person.id]||[]));
+    return {person,average:averages.every(value=>value!==null)?averages.reduce((a,b)=>a+b,0)/15:null};
+  }).filter(row=>row.average!==null).sort((a,b)=>b.average-a.average||a.person.name.localeCompare(b.person.name));
+  const topIds=new Set(scoresRanked.slice(0,35).map(row=>row.person.id));
+  const isWildcard=!!winner&&!topIds.has(winner.person.id);
+  if(!winner||!ranked.length){
+    host.innerHTML='<div class="award-ceremony"><section class="ceremony-stage"><span class="ceremony-crown">♛</span><h2>PEOPLE\'S CHOICE AWARD</h2><p>No public votes are available yet. Complete the preliminary challenges to generate votes.</p></section></div>';return;
+  }
+  if(state.complete){
+    host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • PEOPLE\'S CHOICE</div><section class="ceremony-stage ceremony-finished"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">AWARD PRESENTED</span><h2>PEOPLE\'S CHOICE</h2><p>'+escapeHTML(winner.person.name)+' has been officially recognized as the People\'s Choice winner with '+winner.votes.toLocaleString()+' public votes.</p><button class="outline-button" id="restartPeopleChoice">RESTART ANNOUNCEMENT</button></section></div>';
+    document.getElementById('restartPeopleChoice').addEventListener('click',()=>{if(confirm('Restart only the People\'s Choice presentation? Votes and winner will remain unchanged.')){window.UMOWSeasonStore.set(stateKey,{started:true,revealed:false,complete:false});renderPeoplesChoiceAnnouncement();}});return;
+  }
+  if(!state.started){
+    host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • SPECIAL RECOGNITION</div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">THE PEOPLE HAVE SPOKEN</span><h2>PEOPLE\'S CHOICE AWARD</h2><p>One contestant has captured the most public votes from the entire season. The winner is determined by accumulated votes, not preliminary ranking.</p><div class="ceremony-count">'+ranked.length+' CONTESTANTS RECEIVED VOTES</div><button class="gold-button" id="beginPeopleChoice">BEGIN WINNER REVEAL</button></section></div>';
+    document.getElementById('beginPeopleChoice').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{started:true,revealed:false,complete:false});renderPeoplesChoiceAnnouncement();});return;
+  }
+  host.innerHTML='<div class="award-ceremony"><div class="eyebrow">SEASON '+getActiveSeason()+' • SPECIAL RECOGNITION</div><div class="ceremony-progress"><span>PEOPLE\'S CHOICE AWARD</span><span>OFFICIAL VOTE RESULT</span></div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><span class="ceremony-kicker">'+(state.revealed?'THE PEOPLE HAVE SPOKEN':'AND THE WINNER IS...')+'</span><h2>PEOPLE\'S CHOICE</h2><div class="ceremony-title-rule"></div>'+(state.revealed?'<div class="ceremony-recipients"><article class="ceremony-recipient"><div class="ceremony-portrait" id="peopleChoicePortrait"></div><div class="ceremony-recipient-name">'+escapeHTML(winner.person.name)+'</div><div class="ceremony-recipient-country">'+escapeHTML((winner.person.country||'').toUpperCase())+'</div><div class="top35-average">'+winner.votes.toLocaleString()+' PUBLIC VOTES</div><div class="ceremony-kicker">'+(isWildcard?'TOP 36 WILDCARD QUALIFIER':'ALREADY QUALIFIED IN THE TOP 35')+'</div></article></div>':'<p class="ceremony-prompt">The contestant with the highest public-vote total will receive this special award.</p>')+'<div class="ceremony-controls">'+(state.revealed?'<button class="gold-button" id="finishPeopleChoice">FINISH ANNOUNCEMENT</button>':'<button class="gold-button" id="revealPeopleChoice">REVEAL PEOPLE\'S CHOICE WINNER</button>')+'</div></section></div>';
+  if(state.revealed){
+    if(winner.person.photo){const img=document.createElement('img');img.alt=winner.person.name;img.src=photoURL(winner.person.photo);document.getElementById('peopleChoicePortrait').appendChild(img);}
+    document.getElementById('finishPeopleChoice').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{...state,complete:true});renderPeoplesChoiceAnnouncement();});
+  }else{
+    document.getElementById('revealPeopleChoice').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{...state,revealed:true});renderPeoplesChoiceAnnouncement();});
+  }
+}
 async function renderTop35Announcement(){
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent='TOP 35 + PEOPLE\'S CHOICE WILDCARD';
@@ -485,6 +523,7 @@ function showPage(pageName) {
     else if (pageName === 'Major Awards Announcement') renderAwardCeremony('Major');
     else if (pageName === 'Top 35 / 36 Announcement') renderTop35Announcement();
     else if (pageName === 'Public Voting') renderPublicVoting();
+    else if (pageName === 'People\'s Choice Announcement') renderPeoplesChoiceAnnouncement();
     if (pageName === 'Start New Season') {
       panelText.textContent = 'Latest season: Season ' + getCurrentSeason() + '. Starting the next season creates a separate workspace. Previous season records remain untouched.';
       let action = document.getElementById('startSeasonAction');
