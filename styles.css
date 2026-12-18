@@ -200,3 +200,27 @@
 .roster-search button[hidden]{display:none}
 .roster-search-status{min-height:15px;margin:5px 0 12px;color:var(--gold2);font:600 9px Montserrat,sans-serif;letter-spacing:1px}
 @media(max-width:600px){.roster-search{margin-top:14px}.roster-search input{font-size:11px}}
+
+/* Premium UMW typography and award galleries */
+body{font-family:Montserrat,Arial,sans-serif}
+p,.form-input,.profile-detail-section p,.profile-detail-section li{font-family:Montserrat,Arial,sans-serif}
+h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.reveal-gate h2{font-family:Cinzel,serif}
+.award-gallery>h2,.award-recipient-copy h3,.major-award-copy h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;letter-spacing:.35px}
+.award-recipient-copy strong,.major-award-copy strong{font-family:Montserrat,sans-serif;font-weight:700;letter-spacing:.25px}
+.minor-award-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:15px;margin-top:22px}
+.award-recipient-card,.major-award-card{min-width:0;overflow:hidden;border:1px solid rgba(214,182,109,.3);border-radius:9px;background:linear-gradient(155deg,rgba(18,39,62,.96),rgba(5,17,31,.98));box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.award-recipient-photo{width:100%;aspect-ratio:2/3;overflow:hidden;border-bottom:3px solid #c6a35d;background:#071426}
+.award-recipient-photo img,.major-award-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.award-recipient-copy,.major-award-copy{display:flex;flex-direction:column;gap:7px;padding:13px}
+.award-recipient-copy>span,.major-award-copy>span{font:700 8px Montserrat,sans-serif;letter-spacing:1.25px;color:var(--gold)}
+.award-recipient-copy h3,.major-award-copy h3{font-size:20px;line-height:1.08;color:var(--gold2);margin:2px 0 3px;overflow-wrap:anywhere}
+.award-recipient-copy strong,.major-award-copy strong{font-size:11px;line-height:1.4;color:#f5f1e8}
+.award-recipient-copy small,.major-award-copy small{font:600 9px Montserrat,sans-serif;color:#aab6c4;letter-spacing:.6px}
+.major-award-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.major-award-photo{width:100%;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;overflow:hidden;border-bottom:3px solid #c6a35d;background:radial-gradient(circle at 50% 30%,#193451,#071426 70%);color:var(--gold);font:600 10px Montserrat,sans-serif;letter-spacing:1.5px}
+.major-photo-upload{display:inline-flex;align-items:center;justify-content:center;margin-top:6px;padding:10px 12px;border:1px solid var(--gold);border-radius:5px;color:var(--gold2);font:700 9px Montserrat,sans-serif;letter-spacing:.8px;cursor:pointer}
+.major-photo-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.major-photo-upload:hover{background:rgba(214,182,109,.12)}
+.reveal-gate .outline-button{margin:10px 5px 0}
+@media(max-width:1100px){.minor-award-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.major-award-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.minor-award-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.major-award-grid{grid-template-columns:1fr}.award-recipient-copy,.major-award-copy{padding:11px}.award-recipient-copy h3,.major-award-copy h3{font-size:19px}}
