@@ -172,3 +172,6 @@
 .award-average{font:600 10px Montserrat,sans-serif;color:var(--gold2);letter-spacing:1px}
 @media(max-width:900px){.minor-award-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.minor-award-grid{grid-template-columns:1fr}.judge-results-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.prelim-progress{flex-direction:column}}
+
+.challenge-card-actions{display:flex;flex-direction:column;gap:7px;align-items:stretch;min-width:130px}
+@media(max-width:760px){.challenge-card-actions{grid-column:2;justify-self:start;flex-direction:row;flex-wrap:wrap}}
