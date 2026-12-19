@@ -1423,6 +1423,19 @@ function closeProfile() {
   document.getElementById('profileModalContent').innerHTML = '';
 }
 document.querySelectorAll('[data-close-profile]').forEach(button => button.addEventListener('click', closeProfile));
+window.addEventListener('umow-cloud-record-updated', () => {
+  const currentPage = navButtons.find(button => button.classList.contains('active'))?.dataset.page || 'Home';
+  if (currentPage === 'Registration') return;
+  if (currentPage === 'Home') renderSeason().catch(error => console.warn('UMW cloud refresh:', error));
+  else if (currentPage === 'Contestants') {
+    if (document.getElementById('profileModal')?.classList.contains('open')) closeProfile();
+    renderContestants().catch(error => console.warn('UMW cloud refresh:', error));
+  } else {
+    try { showPage(currentPage); }
+    catch (error) { console.warn('UMW cloud refresh:', error); }
+  }
+});
+
 const LAST_PAGE_KEY = 'umow_last_open_page';
 (async () => {
   try { await window.UMOWCloudSync?.start(); }
