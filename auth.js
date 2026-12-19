@@ -25,6 +25,12 @@
   });
   let mode = "login";
   let busy = false;
+  let recoveryMode = false;
+  const hasRecoveryMarker = () => {
+    const query = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    return query.has("reset-password") || hash.get("type") === "recovery";
+  };
   function showMessage(text, kind = "") {
     message.textContent = text;
     message.className = "umow-auth-message" + (kind ? " " + kind : "");
@@ -52,6 +58,7 @@
     }
   }
   function showWorkspace(session) {
+    if (recoveryMode) session = null;
     if (session && session.user) {
       document.body.classList.add("umow-authenticated");
       if (signOut) signOut.hidden = false;
@@ -105,6 +112,7 @@
       if (error) throw error;
       resetPasswordInput.value = "";
       resetPasswordConfirm.value = "";
+      recoveryMode = false;
       showResetForm(false);
       setMode("login");
       showMessage("Your password has been updated. Please log in with your new password.", "success");
@@ -190,14 +198,26 @@
     }
   });
   client.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
+      recoveryMode = true;
+      showWorkspace(null);
+      showResetForm(true);
+      return;
+    }
     showWorkspace(session);
-    if (event === "PASSWORD_RECOVERY") showResetForm(true);
   });
   client.auth.getSession().then(({ data, error }) => {
     if (error) showMessage(error.message, "error");
-    showWorkspace(data && data.session);
-    if (new URLSearchParams(window.location.search).has("reset-password") && data && data.session) {
+    const session = data && data.session;
+    if (hasRecoveryMarker() && session) {
+      recoveryMode = true;
+      showWorkspace(null);
       showResetForm(true);
+      return;
+    }
+    showWorkspace(session);
+    if (hasRecoveryMarker() && !session) {
+      showMessage("This password-reset link could not be verified or has expired. Please wait before requesting another link, then use the newest recovery email.", "error");
     }
   }).catch(error => showMessage(error.message || "Could not check your login session.", "error"));
   window.UMOWAuth = { client, getUser: async () => (await client.auth.getUser()).data.user };
