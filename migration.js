@@ -184,14 +184,32 @@
     }
   });
   $("umowMigClose").addEventListener("click",()=>{if(!working)overlay.hidden=true;});
-  window.addEventListener("umow-auth-state",event=>{
-    const session=event.detail;
-    launch.hidden=!(session?.user?.email?.toLowerCase()===EXPECTED_EMAIL);
+  async function updateMigrationVisibility(session) {
+    if (session?.user?.email?.toLowerCase() !== EXPECTED_EMAIL) {
+      launch.hidden = true;
+      return;
+    }
+    try {
+      const { client, user } = await getClient();
+      const { data, error } = await client.from(TABLE).select("record_key")
+        .eq("owner_id", user.id).eq("season", 0)
+        .eq("namespace", "migration_manifest").eq("record_key", MIGRATION_KEY).limit(1);
+      if (error) throw error;
+      // The tablet's one-time transfer is already recorded. Automatic sync now
+      // handles future changes, so do not show the old migration control again.
+      launch.hidden = !!data?.length;
+    } catch (error) {
+      console.warn("UMW migration status check:", error);
+      launch.hidden = true;
+    }
+  }
+  window.addEventListener("umow-auth-state", event => {
+    updateMigrationVisibility(event.detail).catch(error => console.warn(error));
   });
-  const waitForAuth=setInterval(()=>{
-    if(document.body.classList.contains("umow-authenticated")){
-      launch.hidden=false;
+  const waitForAuth = setInterval(() => {
+    if (document.body.classList.contains("umow-authenticated")) {
+      updateMigrationVisibility({ user: { email: EXPECTED_EMAIL } }).catch(error => console.warn(error));
       clearInterval(waitForAuth);
     }
-  },500);
+  }, 500);
 })();
