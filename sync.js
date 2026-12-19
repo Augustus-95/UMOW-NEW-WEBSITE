@@ -157,7 +157,7 @@
     }
     return value;
   }
-  async function deserialize(value) {
+  async function deserialize(value, keyName = "") {
     if (Array.isArray(value)) {
       const out = [];
       for (const item of value) out.push(await deserialize(item));
@@ -166,11 +166,11 @@
     if (value && typeof value === "object" && value.__umw_cloud_photo && value.path) {
       const { data, error } = await client.storage.from(BUCKET).download(value.path);
       if (error) throw error;
-      return value.returnAs === "dataUrl" ? await blobToDataUrl(data) : data;
+      return (value.returnAs === "dataUrl" || keyName === "dataUrl") ? await blobToDataUrl(data) : data;
     }
     if (value && typeof value === "object") {
       const out = {};
-      for (const [key, item] of Object.entries(value)) out[key] = await deserialize(item);
+      for (const [key, item] of Object.entries(value)) out[key] = await deserialize(item, key);
       return out;
     }
     return value;
