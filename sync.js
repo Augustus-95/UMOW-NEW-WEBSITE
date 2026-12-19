@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const TABLE = "umw_sync_records", EVENTS = "umw_sync_events", BUCKET = "umw-media";
-  const DB_NAME = "umow_contestant_database", DB_VERSION = 4;
+  const DB_NAME = "umow_contestant_database", DB_VERSION = 5;
   const EXPECTED_EMAIL = "dechavezbryan888@gmail.com";
   const DEVICE_KEY = "umow_sync_device_id";
   const META_PREFIX = "__umow_sync_seen__";
