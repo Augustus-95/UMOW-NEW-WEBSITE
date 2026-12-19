@@ -42,6 +42,7 @@
       document.body.classList.remove("umow-authenticated");
       if (signOut) signOut.hidden = true;
     }
+    window.dispatchEvent(new CustomEvent("umow-auth-state", { detail: session || null }));
   }
   loginTab.addEventListener("click", () => setMode("login"));
   createTab.addEventListener("click", () => setMode("signup"));
