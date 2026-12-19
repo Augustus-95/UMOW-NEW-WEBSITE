@@ -68,7 +68,7 @@
       if (mode === "signup") {
         const { data, error } = await client.auth.signUp({
           email, password,
-          options: { emailRedirectTo: window.location.origin + window.location.pathname }
+          options: { emailRedirectTo: "https://umow-new-website.vercel.app/" }
         });
         if (error) throw error;
         if (data.session) {
