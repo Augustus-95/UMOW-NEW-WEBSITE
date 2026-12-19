@@ -427,6 +427,19 @@
       pendingKeys.clear();
       for (const item of queued) pendingKeys.add(signature(item.season, item.namespace, item.record_key));
       started = true;
+      if (!networkListenersAdded) {
+        networkListenersAdded = true;
+        window.addEventListener("online", async () => {
+          try { await subscribe(); await pullMissedEvents(); await hydrate(); await flush(); }
+          catch (error) { status("Waiting to sync", "offline", error.message || "Cloud reconnect pending."); }
+        });
+        window.addEventListener("offline", () => status("Offline", "offline", "Changes remain saved locally."));
+        retryHandle = window.setInterval(() => {
+          if (navigator.onLine && started) {
+            pullMissedEvents().then(flush).catch(error => status("Reconnecting", "offline", error.message));
+          }
+        }, 30000);
+      }
       if (navigator.onLine) {
         await subscribe();
         // First-time bootstrap: establish a history boundary before restoring the
@@ -444,23 +457,10 @@
       } else {
         status("Offline", "offline", "Changes remain saved locally and will sync when internet returns.");
       }
-      if (!networkListenersAdded) {
-        networkListenersAdded = true;
-        window.addEventListener("online", async () => {
-          try { await subscribe(); await pullMissedEvents(); await hydrate(); await flush(); }
-          catch (error) { status("Waiting to sync", "offline", error.message || "Cloud reconnect pending."); }
-        });
-        window.addEventListener("offline", () => status("Offline", "offline", "Changes remain saved locally."));
-        retryHandle = window.setInterval(() => {
-          if (navigator.onLine && started) {
-            pullMissedEvents().then(flush).catch(error => status("Reconnecting", "offline", error.message));
-          }
-        }, 30000);
-      }
     } catch (error) {
       console.error("UMW sync init:", error);
-      status("Local mode", "offline", error.message || "Cloud sync unavailable.");
-      started = false;
+      status("Waiting to sync", "offline", error.message || "Cloud sync will retry when possible.");
+      started = !!user;
     } finally {
       starting = false;
     }
