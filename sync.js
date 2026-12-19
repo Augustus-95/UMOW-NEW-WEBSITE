@@ -232,7 +232,7 @@
     }
   }
 
-  async function applyUpsert(event, force = false) {
+  async function applyUpsert(event, force = false, preserveLocalSnapshot = true) {
     const sig = signature(event.season, event.namespace, event.record_key);
     if (pendingKeys.has(sig) || event.source_device === deviceId) return;
     const stamp = Date.parse(event.changed_at || event.updated_at) || Date.now();
@@ -245,7 +245,7 @@
       }
       if (typeof event.payload?.raw === "string") {
         const existing = localStorage.getItem(event.record_key);
-        if (force && existing !== null) {
+        if (force && preserveLocalSnapshot && existing !== null) {
           markSeen(event.season, event.namespace, event.record_key, stamp);
           if (existing !== event.payload.raw) {
             await enqueue({ operation: "upsert", season: event.season, namespace: event.namespace,
@@ -375,11 +375,13 @@
   }
   async function hydrate() {
     await pullMissedEvents();
+    const localContestants = (await tx("contestants", "readonly", store => store.count())) || 0;
+    const preserveLocalSnapshot = localContestants > 0;
     const rows = await remoteRows();
     let restored = 0, failed = 0;
     for (const row of rows) {
       try {
-        await applyUpsert(row, true);
+        await applyUpsert(row, true, preserveLocalSnapshot);
         restored++;
       } catch (error) {
         failed++;
