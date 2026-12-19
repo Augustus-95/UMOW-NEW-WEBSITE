@@ -1425,7 +1425,8 @@ function closeProfile() {
 document.querySelectorAll('[data-close-profile]').forEach(button => button.addEventListener('click', closeProfile));
 window.addEventListener('umow-cloud-record-updated', () => {
   const currentPage = navButtons.find(button => button.classList.contains('active'))?.dataset.page || 'Home';
-  if (currentPage === 'Registration') return;
+  const focusedTag = document.activeElement?.tagName;
+  if (currentPage === 'Registration' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(focusedTag)) return;
   if (currentPage === 'Home') renderSeason().catch(error => console.warn('UMW cloud refresh:', error));
   else if (currentPage === 'Contestants') {
     if (document.getElementById('profileModal')?.classList.contains('open')) closeProfile();
