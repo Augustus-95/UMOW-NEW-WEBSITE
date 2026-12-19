@@ -284,7 +284,9 @@
 
   async function applyDelete(event) {
     const sig = signature(event.season, event.namespace, event.record_key);
-    if (pendingKeys.has(sig) || event.source_device === deviceId) return;
+    if (pendingKeys.has(sig)) return;
+    // DELETE events inherit the deleted row's previous origin_device from the database trigger,
+    // not the device that issued the DELETE. Do not suppress them by source_device.
     const stamp = Date.parse(event.changed_at) || Date.now();
     if (stamp <= seen(event.season, event.namespace, event.record_key)) return;
     if (event.namespace === "local_storage") {
