@@ -5,7 +5,7 @@
   const EXPECTED_EMAIL="dechavezbryan888@gmail.com", DEVICE_KEY="umow_sync_device_id";
   const META_PREFIX="__umow_sync_seen__";
   let client=null,user=null,db=null,channel=null,started=false,starting=false,flushing=false,remoteApplying=0;
-  const pendingKeys=new Set(); let statusNode=null;
+  const pendingKeys=new Set(); let statusNode=null,networkListenersAdded=false;
   function device(){let id=localStorage.getItem(DEVICE_KEY);if(!id){id=crypto.randomUUID?crypto.randomUUID():"dev-"+Date.now()+"-"+Math.random().toString(36).slice(2);localStorage.setItem(DEVICE_KEY,id);}return id;}
   const deviceId=device();
   const nativeSetItem=Storage.prototype.setItem;
@@ -76,21 +76,20 @@
     if(pendingKeys.has(sig)||r.origin_device===deviceId)return;
     const stamp=Date.parse(r.updated_at)||Date.now();
     if(stamp<=seen(r.season,r.namespace,r.record_key))return;
-    remoteApplying++;
-    try{
-      if(r.namespace==="local_storage"){
-        if(typeof r.payload?.raw==="string"){
-          const existing=localStorage.getItem(r.record_key);
-          if(force&&existing!==null){
-            markSeen(r.season,r.namespace,r.record_key,stamp);
-            if(existing!==r.payload.raw){
-              await enqueue({operation:"upsert",season:r.season,namespace:r.namespace,record_key:r.record_key,payload:{raw:existing}});
-            }
-            return;
+    if(r.namespace==="local_storage"){
+      if(typeof r.payload?.raw==="string"){
+        const existing=localStorage.getItem(r.record_key);
+        if(force&&existing!==null){
+          markSeen(r.season,r.namespace,r.record_key,stamp);
+          if(existing!==r.payload.raw){
+            await enqueue({operation:"upsert",season:r.season,namespace:r.namespace,record_key:r.record_key,payload:{raw:existing}});
           }
-          localStorage.setItem(r.record_key,r.payload.raw);
+          return;
         }
-      }else if(r.namespace.startsWith("indexeddb_")){
+        remoteApplying++;
+        try{localStorage.setItem(r.record_key,r.payload.raw);}finally{remoteApplying--;}
+      }
+    }else if(r.namespace.startsWith("indexeddb_")){
         const name=r.namespace.slice(9);
         if(!["contestants","majorAwardPhotos","swimwearPhotos"].includes(name))return;
         if(force){
@@ -114,15 +113,16 @@
         return;
       }
       markSeen(r.season,r.namespace,r.record_key,stamp);
-    }finally{remoteApplying--;}
   }
   async function applyDelete(e){const sig=e.season+"|"+e.namespace+"|"+e.record_key;if(pendingKeys.has(sig)||e.source_device===deviceId)return;const stamp=Date.parse(e.changed_at)||Date.now();if(stamp<=seen(e.season,e.namespace,e.record_key))return;
-    remoteApplying++;
-    try{
-      if(e.namespace==="local_storage")localStorage.removeItem(e.record_key);
-      else if(e.namespace.startsWith("indexeddb_")){const name=e.namespace.slice(9);if(["contestants","majorAwardPhotos","swimwearPhotos"].includes(name))await tx(name,"readwrite",store=>store.delete(e.record_key));}
-      markSeen(e.season,e.namespace,e.record_key,stamp);
-    }finally{remoteApplying--;}
+    if(e.namespace==="local_storage"){
+      remoteApplying++;
+      try{localStorage.removeItem(e.record_key);}finally{remoteApplying--;}
+    }else if(e.namespace.startsWith("indexeddb_")){
+      const name=e.namespace.slice(9);
+      if(["contestants","majorAwardPhotos","swimwearPhotos"].includes(name))await tx(name,"readwrite",store=>store.delete(e.record_key));
+    }
+    markSeen(e.season,e.namespace,e.record_key,stamp);
   }
   async function onEvent(e){try{if(e.source_device===deviceId)return;if(e.operation==="delete")await applyDelete(e);else await applyRow({season:e.season,namespace:e.namespace,record_key:e.record_key,payload:e.payload,updated_at:e.changed_at,origin_device:e.source_device});window.dispatchEvent(new CustomEvent("umow-cloud-record-updated",{detail:e}));}catch(err){console.error(err);status("Sync issue","offline",err.message);}}
   async function subscribe(){if(channel)return;channel=client.channel("umw-sync-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:EVENTS,filter:"owner_id=eq."+user.id},p=>onEvent(p.new)).subscribe(s=>{if(s==="SUBSCRIBED"){status("Live","online","Real-time sync is connected.");flush().catch(()=>{});}else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(s))status("Reconnecting","offline","Realtime is reconnecting.");});}
@@ -133,9 +133,12 @@
       started=true;
       if(navigator.onLine){try{const count=await hydrate();status("Connecting","syncing",count+" cloud records checked.");await subscribe();await flush();}catch(e){console.warn("UMW sync deferred:",e);status("Local mode","offline","Local data is available; cloud retry will continue.");}}
       else status("Offline","offline","Changes are queued locally until internet returns.");
-      window.addEventListener("online",async()=>{try{await hydrate();await subscribe();await flush();}catch(e){status("Waiting to sync","offline",e.message);}});
-      window.addEventListener("offline",()=>status("Offline","offline","Changes remain saved locally."));
-      setInterval(()=>{if(navigator.onLine)flush().catch(()=>{});},15000);
+      if(!networkListenersAdded){
+        networkListenersAdded=true;
+        window.addEventListener("online",async()=>{try{await hydrate();await subscribe();await flush();}catch(e){status("Waiting to sync","offline",e.message);}});
+        window.addEventListener("offline",()=>status("Offline","offline","Changes remain saved locally."));
+        setInterval(()=>{if(navigator.onLine)flush().catch(()=>{});},15000);
+      }
     }catch(e){console.error("UMW sync init:",e);status("Local mode","offline",e.message||"Cloud sync unavailable.");started=false;}finally{starting=false;}}
   async function stop(){if(channel&&client)await client.removeChannel(channel);channel=null;started=false;user=null;if(db){db.close();db=null;}}
   window.UMOWCloudSync={start,stop,queueRecord,queueDelete,queueLocalStorage,flush,get deviceId(){return deviceId;},get status(){return statusNode?.dataset.state||"unknown";}};
