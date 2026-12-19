@@ -51,6 +51,8 @@
       statusNode.dataset.state = state;
       statusNode.textContent = "● " + label;
       statusNode.title = detail || label;
+      // Routine background syncing stays invisible; show only states needing attention.
+      statusNode.hidden = state === "online" || state === "syncing";
     }
   }
   function openDb() {
@@ -307,6 +309,13 @@
     markSeen(event.season, event.namespace, event.record_key, stamp);
   }
   async function applyEvent(event) {
+    // Realtime can echo this device's own writes. Local state is already current,
+    // so applying the echo would unnecessarily rebuild the active page and flash photos.
+    if (event.source_device === deviceId) {
+      markSeen(event.season, event.namespace, event.record_key,
+        Date.parse(event.changed_at) || Date.now());
+      return;
+    }
     if (event.operation === "delete") await applyDelete(event);
     else await applyUpsert(event, false);
     window.dispatchEvent(new CustomEvent("umow-cloud-record-updated", { detail: event }));
