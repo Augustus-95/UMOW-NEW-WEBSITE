@@ -25,7 +25,7 @@ window.UMOWSeasonStore = {
 };
 
 const DB_NAME = 'umow_contestant_database';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 function openContestantDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -42,6 +42,10 @@ function openContestantDB() {
       if (!db.objectStoreNames.contains('swimwearPhotos')) {
         const photos = db.createObjectStore('swimwearPhotos', { keyPath: 'id' });
         photos.createIndex('season', 'season', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('syncOutbox')) {
+        const outbox = db.createObjectStore('syncOutbox', { keyPath: 'id' });
+        outbox.createIndex('createdAt', 'createdAt', { unique: false });
       }
     };
     request.onsuccess = () => resolve(request.result);
