@@ -349,6 +349,32 @@
     }
     return all;
   }
+  async function seedLocalRecordsMissingFromCloud(cloudRows) {
+    const cloudKeys = new Set(cloudRows.map(row => signature(row.season, row.namespace, row.record_key)));
+    const localKeys = new Set();
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !shouldSyncLocal(key)) continue;
+      const season = seasonOfLocal(key), sig = signature(season, "local_storage", key);
+      localKeys.add(sig);
+      if (!cloudKeys.has(sig) && !pendingKeys.has(sig)) {
+        await enqueue({ operation: "upsert", season, namespace: "local_storage", record_key: key,
+          payload: { raw: localStorage.getItem(key) } });
+      }
+    }
+    for (const storeName of SYNCABLE_STORES) {
+      const records = (await tx(storeName, "readonly", store => store.getAll())) || [];
+      for (const record of records) {
+        if (!record || record.id === undefined || record.id === null) continue;
+        const season = Number(record.season) || 0;
+        const sig = signature(season, "indexeddb_" + storeName, record.id);
+        if (!cloudKeys.has(sig) && !pendingKeys.has(sig)) {
+          await enqueue({ operation: "upsert", season, namespace: "indexeddb_" + storeName,
+            record_key: String(record.id), payload: record });
+        }
+      }
+    }
+  }
   async function hydrate() {
     await pullMissedEvents();
     const rows = await remoteRows();
@@ -362,6 +388,7 @@
         console.error("UMW restore failed:", row.namespace, row.record_key, error);
       }
     }
+    await seedLocalRecordsMissingFromCloud(rows);
     if (failed) status("Partial restore", "offline", failed + " cloud records could not be restored. " + restored + " checked.");
     else status("Cloud ready", "online", restored + " cloud records checked.");
     return { total: rows.length, failed };
