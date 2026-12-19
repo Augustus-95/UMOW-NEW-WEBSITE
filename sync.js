@@ -62,23 +62,30 @@
     try{const rows=(await tx("syncOutbox","readonly",s=>s.getAll()))||[];rows.sort((a,b)=>a.createdAt-b.createdAt);
       for(const r of rows){let result;if(r.operation==="delete"){result=await client.from(TABLE).delete().eq("owner_id",user.id).eq("season",r.season).eq("namespace",r.namespace).eq("record_key",r.record_key);}
         else{const payload=await serialize(r.payload,"root",{owner:user.id,season:r.season,namespace:r.namespace,key:r.record_key});result=await client.from(TABLE).upsert({owner_id:user.id,season:r.season,namespace:r.namespace,record_key:r.record_key,payload,updated_at:new Date(r.createdAt).toISOString(),origin_device:deviceId},{onConflict:"owner_id,season,namespace,record_key"});}
-        if(result.error)throw result.error;await tx("syncOutbox","readwrite",s=>s.delete(r.id));pendingKeys.delete(r.season+"|"+r.namespace+"|"+r.record_key);}
+        if(result.error)throw result.error;await tx("syncOutbox","readwrite",s=>s.delete(r.id));}
+      pendingKeys.clear();
+      const remaining=(await tx("syncOutbox","readonly",s=>s.getAll()))||[];
+      for(const item of remaining)pendingKeys.add(item.season+"|"+item.namespace+"|"+item.record_key);
       status("Synced","online","All saved changes are synchronized with Supabase.");
     }catch(e){console.error("UMW cloud sync",e);status("Waiting to sync","offline",e.message||"Cloud connection unavailable.");}
     finally{flushing=false;}
   }
   async function remoteRows(){const all=[];for(let n=0;;n+=500){const{data,error}=await client.from(TABLE).select("season,namespace,record_key,payload,updated_at,origin_device").eq("owner_id",user.id).order("updated_at",{ascending:true}).range(n,n+499);if(error)throw error;all.push(...(data||[]));if(!data||data.length<500)break;}return all;}
   async function applyRow(r,force=false){
-    const sig=r.season+"|"+r.namespace+"|"+r.record_key;if(!force&&(pendingKeys.has(sig)||r.origin_device===deviceId))return;
-    const stamp=Date.parse(r.updated_at)||Date.now();if(stamp<=seen(r.season,r.namespace,r.record_key))return;
+    const sig=r.season+"|"+r.namespace+"|"+r.record_key;
+    if(pendingKeys.has(sig)||r.origin_device===deviceId)return;
+    const stamp=Date.parse(r.updated_at)||Date.now();
+    if(stamp<=seen(r.season,r.namespace,r.record_key))return;
     remoteApplying++;
     try{
       if(r.namespace==="local_storage"){
         if(typeof r.payload?.raw==="string"){
           const existing=localStorage.getItem(r.record_key);
-          if(force&&existing!==null&&existing!==r.payload.raw){
+          if(force&&existing!==null){
             markSeen(r.season,r.namespace,r.record_key,stamp);
-            await enqueue({operation:"upsert",season:r.season,namespace:r.namespace,record_key:r.record_key,payload:{raw:existing}});
+            if(existing!==r.payload.raw){
+              await enqueue({operation:"upsert",season:r.season,namespace:r.namespace,record_key:r.record_key,payload:{raw:existing}});
+            }
             return;
           }
           localStorage.setItem(r.record_key,r.payload.raw);
@@ -86,19 +93,21 @@
       }else if(r.namespace.startsWith("indexeddb_")){
         const name=r.namespace.slice(9);
         if(!["contestants","majorAwardPhotos","swimwearPhotos"].includes(name))return;
-        const value=await deserialize(r.payload);
         if(force){
           const current=await tx(name,"readonly",store=>store.get(r.record_key));
           if(current){
             const localStamp=Number(current.updatedAt)||Date.parse(current.updatedAt)||0;
-            const remoteStamp=Number(value?.updatedAt)||Date.parse(value?.updatedAt)||0;
-            if(localStamp>remoteStamp){
+            const remoteStamp=Number(r.payload?.updatedAt)||Date.parse(r.payload?.updatedAt)||stamp;
+            if(localStamp>=remoteStamp){
               markSeen(r.season,r.namespace,r.record_key,stamp);
-              await enqueue({operation:"upsert",season:r.season,namespace:r.namespace,record_key:r.record_key,payload:current});
+              if(localStamp>remoteStamp){
+                await enqueue({operation:"upsert",season:r.season,namespace:r.namespace,record_key:r.record_key,payload:current});
+              }
               return;
             }
           }
         }
+        const value=await deserialize(r.payload);
         await tx(name,"readwrite",store=>store.put(value));
       }else{
         markSeen(r.season,r.namespace,r.record_key,stamp);
