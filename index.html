@@ -63,6 +63,7 @@
       <header class="topbar">
         <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
         <div class="topbar-title">ULTIMATE MAN OF THE WORLD</div>
+        <button type="button" class="outline-button" id="umowSignOut" hidden>LOG OUT</button>
         <label class="season-switcher" aria-label="Select season"><span>SEASON</span><select id="seasonSelector" aria-label="Select active season"></select></label>
       </header>
       <section class="page active" id="page-Home">
@@ -150,6 +151,29 @@
       <div id="profileModalContent"></div>
     </div>
   </div>
+  <section id="umowAuthGate" class="umow-auth-gate" aria-label="UMW Director account">
+    <div class="umow-auth-card">
+      <div class="umow-auth-crown">♛</div>
+      <div class="umow-auth-eyebrow">OFFICIAL DIRECTOR ACCESS</div>
+      <h1>ULTIMATE MAN<br>OF THE WORLD</h1>
+      <p class="umow-auth-subtitle">SEASON MANAGEMENT • PRIVATE WORKSPACE</p>
+      <div class="umow-auth-tabs">
+        <button type="button" class="active" id="umowLoginTab">LOG IN</button>
+        <button type="button" id="umowCreateTab">CREATE ACCOUNT</button>
+      </div>
+      <form id="umowAuthForm">
+        <label for="umowAuthEmail">DIRECTOR EMAIL</label>
+        <input id="umowAuthEmail" type="email" autocomplete="email" value="dechavezbryan888@gmail.com" required>
+        <label for="umowAuthPassword">PASSWORD</label>
+        <input id="umowAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Enter your password" required>
+        <button type="submit" id="umowAuthSubmit" class="umow-auth-submit">LOG IN</button>
+      </form>
+      <p id="umowAuthMessage" class="umow-auth-message" role="status" aria-live="polite">Use your Director account to access the UMW workspace.</p>
+      <p class="umow-auth-note">Your password is handled securely by Supabase Authentication. Never share it with anyone.</p>
+    </div>
+  </section>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./auth.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
