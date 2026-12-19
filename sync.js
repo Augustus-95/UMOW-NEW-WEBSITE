@@ -244,15 +244,10 @@
         return;
       }
       if (typeof event.payload?.raw === "string") {
-        const existing = localStorage.getItem(event.record_key);
-        if (force && preserveLocalSnapshot && existing !== null) {
-          markSeen(event.season, event.namespace, event.record_key, stamp);
-          if (existing !== event.payload.raw) {
-            await enqueue({ operation: "upsert", season: event.season, namespace: event.namespace,
-              record_key: event.record_key, payload: { raw: existing } });
-          }
-          return;
-        }
+        // Cloud snapshot is authoritative for season progress on every signed-in
+        // device. Pending local edits are protected by pendingKeys above; otherwise
+        // retaining an existing laptop value can block restoration of the tablet's
+        // completed season history.
         remoteApplying++;
         try { nativeSetItem.call(localStorage, event.record_key, event.payload.raw); }
         finally { remoteApplying--; }
