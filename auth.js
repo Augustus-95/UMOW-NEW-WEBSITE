@@ -11,6 +11,11 @@
   const loginTab = document.getElementById("umowLoginTab");
   const createTab = document.getElementById("umowCreateTab");
   const signOut = document.getElementById("umowSignOut");
+  const forgotPassword = document.getElementById("umowForgotPassword");
+  const resetForm = document.getElementById("umowResetPasswordForm");
+  const resetPasswordInput = document.getElementById("umowNewPassword");
+  const resetPasswordConfirm = document.getElementById("umowConfirmPassword");
+  const resetCancel = document.getElementById("umowResetCancel");
   if (!window.supabase || !gate || !form) {
     if (message) message.textContent = "Secure sign-in could not load. Please refresh the page.";
     return;
@@ -34,6 +39,18 @@
       ? "Log in with your UMW Director email and password."
       : "Create your private Director account. Use a password you have not shared with anyone.");
   }
+  function showResetForm(show = true) {
+    form.hidden = show;
+    resetForm.hidden = !show;
+    loginTab.hidden = show;
+    createTab.hidden = show;
+    forgotPassword.hidden = show;
+    if (show) {
+      resetPasswordInput.value = "";
+      resetPasswordConfirm.value = "";
+      showMessage("Create a new password for your UMW Director account.");
+    }
+  }
   function showWorkspace(session) {
     if (session && session.user) {
       document.body.classList.add("umow-authenticated");
@@ -42,7 +59,73 @@
       document.body.classList.remove("umow-authenticated");
       if (signOut) signOut.hidden = true;
     }
+    window.dispatchEvent(new CustomEvent("umow-auth-state", { detail: session || null }));
   }
+  forgotPassword.addEventListener("click", async () => {
+    if (busy) return;
+    const email = emailInput.value.trim().toLowerCase();
+    if (email !== EXPECTED_EMAIL) {
+      showMessage("Please enter your registered UMW Director email first.", "error");
+      emailInput.focus();
+      return;
+    }
+    busy = true;
+    forgotPassword.disabled = true;
+    showMessage("Sending secure password recovery email…");
+    try {
+      const redirectTo = window.location.origin + window.location.pathname + "?reset-password=1";
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+      showMessage("Password recovery email sent. Open the newest email and follow its secure link. Check Spam if needed.", "success");
+    } catch (error) {
+      showMessage(String(error && error.message || "Could not send password recovery email."), "error");
+    } finally {
+      busy = false;
+      forgotPassword.disabled = false;
+    }
+  });
+  resetForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy) return;
+    const password = resetPasswordInput.value;
+    if (password.length < 8) {
+      showMessage("Use a password with at least 8 characters.", "error");
+      return;
+    }
+    if (password !== resetPasswordConfirm.value) {
+      showMessage("The passwords do not match. Please try again.", "error");
+      return;
+    }
+    busy = true;
+    const resetSubmit = document.getElementById("umowResetSubmit");
+    resetSubmit.disabled = true;
+    resetSubmit.textContent = "SAVING PASSWORD…";
+    try {
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      resetPasswordInput.value = "";
+      resetPasswordConfirm.value = "";
+      showResetForm(false);
+      setMode("login");
+      showMessage("Your password has been updated. Please log in with your new password.", "success");
+      await client.auth.signOut();
+      showWorkspace(null);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("reset-password");
+      url.hash = "";
+      window.history.replaceState({}, document.title, url.pathname + url.search);
+    } catch (error) {
+      showMessage(String(error && error.message || "Could not update password. Request a new recovery email if the link expired."), "error");
+    } finally {
+      busy = false;
+      resetSubmit.disabled = false;
+      resetSubmit.textContent = "SAVE NEW PASSWORD";
+    }
+  });
+  resetCancel.addEventListener("click", () => {
+    showResetForm(false);
+    setMode("login");
+  });
   loginTab.addEventListener("click", () => setMode("login"));
   createTab.addEventListener("click", () => setMode("signup"));
   emailInput.addEventListener("change", () => {
@@ -106,10 +189,16 @@
       showWorkspace(null);
     }
   });
-  client.auth.onAuthStateChange((_event, session) => showWorkspace(session));
+  client.auth.onAuthStateChange((event, session) => {
+    showWorkspace(session);
+    if (event === "PASSWORD_RECOVERY") showResetForm(true);
+  });
   client.auth.getSession().then(({ data, error }) => {
     if (error) showMessage(error.message, "error");
     showWorkspace(data && data.session);
+    if (new URLSearchParams(window.location.search).has("reset-password") && data && data.session) {
+      showResetForm(true);
+    }
   }).catch(error => showMessage(error.message || "Could not check your login session.", "error"));
   window.UMOWAuth = { client, getUser: async () => (await client.auth.getUser()).data.user };
 })();
