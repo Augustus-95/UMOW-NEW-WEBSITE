@@ -168,6 +168,15 @@
         <input id="umowAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Enter your password" required>
         <button type="submit" id="umowAuthSubmit" class="umow-auth-submit">LOG IN</button>
       </form>
+      <button type="button" id="umowForgotPassword" class="umow-auth-link">FORGOT PASSWORD?</button>
+      <form id="umowResetPasswordForm" hidden>
+        <label for="umowNewPassword">NEW PASSWORD</label>
+        <input id="umowNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required>
+        <label for="umowConfirmPassword">CONFIRM NEW PASSWORD</label>
+        <input id="umowConfirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter the new password again" required>
+        <button type="submit" id="umowResetSubmit" class="umow-auth-submit">SAVE NEW PASSWORD</button>
+        <button type="button" id="umowResetCancel" class="umow-auth-link">BACK TO LOG IN</button>
+      </form>
       <p id="umowAuthMessage" class="umow-auth-message" role="status" aria-live="polite">Use your Director account to access the UMW workspace.</p>
       <p class="umow-auth-note">Your password is handled securely by Supabase Authentication. Never share it with anyone.</p>
     </div>
@@ -175,6 +184,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./auth.js"></script>
   <script src="./migration.js"></script>
+  <script src="./sync.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
