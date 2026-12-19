@@ -12,13 +12,13 @@
   const nativeRemoveItem=Storage.prototype.removeItem;
   Storage.prototype.setItem=function(key,value){
     nativeSetItem.call(this,key,value);
-    if(this===localStorage&&!remoteApplying&&String(key).startsWith("umow_")&&key!==DEVICE_KEY&&!String(key).startsWith("umow_sync_")){
+    if(this===localStorage&&!remoteApplying&&String(key).startsWith("umow_")&&key!=="umow_last_open_page"&&key!==DEVICE_KEY&&!String(key).startsWith("umow_sync_")){
       queueLocalStorage(String(key),String(value)).catch(error=>console.warn("UMW sync queue:",error));
     }
   };
   Storage.prototype.removeItem=function(key){
     nativeRemoveItem.call(this,key);
-    if(this===localStorage&&!remoteApplying&&String(key).startsWith("umow_")&&key!==DEVICE_KEY&&!String(key).startsWith("umow_sync_")){
+    if(this===localStorage&&!remoteApplying&&String(key).startsWith("umow_")&&key!=="umow_last_open_page"&&key!==DEVICE_KEY&&!String(key).startsWith("umow_sync_")){
       const m=String(key).match(/^umow_season_(\d+)_/);
       queueDelete(m?Number(m[1]):0,"local_storage",String(key)).catch(error=>console.warn("UMW sync queue:",error));
     }
@@ -77,6 +77,7 @@
     const stamp=Date.parse(r.updated_at)||Date.now();
     if(stamp<=seen(r.season,r.namespace,r.record_key))return;
     if(r.namespace==="local_storage"){
+      if(r.record_key==="umow_last_open_page"){markSeen(r.season,r.namespace,r.record_key,stamp);return;}
       if(typeof r.payload?.raw==="string"){
         const existing=localStorage.getItem(r.record_key);
         if(force&&existing!==null){
@@ -114,6 +115,7 @@
   }
   async function applyDelete(e){const sig=e.season+"|"+e.namespace+"|"+e.record_key;if(pendingKeys.has(sig)||e.source_device===deviceId)return;const stamp=Date.parse(e.changed_at)||Date.now();if(stamp<=seen(e.season,e.namespace,e.record_key))return;
     if(e.namespace==="local_storage"){
+      if(e.record_key==="umow_last_open_page"){markSeen(e.season,e.namespace,e.record_key,stamp);return;}
       remoteApplying++;
       try{localStorage.removeItem(e.record_key);}finally{remoteApplying--;}
     }else if(e.namespace.startsWith("indexeddb_")){
