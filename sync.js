@@ -351,12 +351,10 @@
   }
   async function seedLocalRecordsMissingFromCloud(cloudRows) {
     const cloudKeys = new Set(cloudRows.map(row => signature(row.season, row.namespace, row.record_key)));
-    const localKeys = new Set();
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key || !shouldSyncLocal(key)) continue;
       const season = seasonOfLocal(key), sig = signature(season, "local_storage", key);
-      localKeys.add(sig);
       if (!cloudKeys.has(sig) && !pendingKeys.has(sig)) {
         await enqueue({ operation: "upsert", season, namespace: "local_storage", record_key: key,
           payload: { raw: localStorage.getItem(key) } });
@@ -404,7 +402,7 @@
       .subscribe(state => {
         if (state === "SUBSCRIBED") {
           status("Live", "online", "Automatic real-time sync is connected.");
-          pullMissedEvents().then(flush).catch(error => status("Reconnecting", "offline", error.message));
+          flush().catch(error => status("Reconnecting", "offline", error.message));
         } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(state)) {
           status("Reconnecting", "offline", "Realtime is reconnecting; missed changes will be recovered.");
         }
@@ -449,7 +447,7 @@
       if (!networkListenersAdded) {
         networkListenersAdded = true;
         window.addEventListener("online", async () => {
-          try { await pullMissedEvents(); await hydrate(); await subscribe(); await flush(); }
+          try { await subscribe(); await pullMissedEvents(); await hydrate(); await flush(); }
           catch (error) { status("Waiting to sync", "offline", error.message || "Cloud reconnect pending."); }
         });
         window.addEventListener("offline", () => status("Offline", "offline", "Changes remain saved locally."));
