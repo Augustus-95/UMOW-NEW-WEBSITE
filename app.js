@@ -25,7 +25,7 @@ window.UMOWSeasonStore = {
 };
 
 const DB_NAME = 'umow_contestant_database';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 function openContestantDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -75,7 +75,11 @@ async function getContestants() {
   }
   return all.sort((a,b) => String(a.country || '').localeCompare(String(b.country || ''), undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name));
 }
-async function saveContestant(record) { return dbRequest('readwrite', store => store.put(record)); }
+async function saveContestant(record) {
+  const result = await dbRequest('readwrite', store => store.put(record));
+  window.UMOWCloudSync?.queueRecord(record.season, 'indexeddb_contestants', record.id, record).catch(error => console.warn('UMW sync queue:', error));
+  return result;
+}
 async function carryOverContestants(sourceSeason, targetSeason) {
   const source = (await dbRequest('readonly', store => store.index('season').getAll(sourceSeason))) || [];
   const existing = (await dbRequest('readonly', store => store.index('season').getAll(targetSeason))) || [];
@@ -98,7 +102,12 @@ async function carryOverContestants(sourceSeason, targetSeason) {
 }
 function normalizeContestantName(value) { return String(value||'').normalize('NFKC').trim().replace(/\\s+/g,' ').toLocaleUpperCase(); }
 function findDuplicateContestantName(name,people,excludeId=null) { const normalized=normalizeContestantName(name); return people.find(person=>person.id!==excludeId&&normalizeContestantName(person.name)===normalized)||null; }
-async function deleteContestant(id) { return dbRequest('readwrite', store => store.delete(id)); }
+async function deleteContestant(id) {
+  const record = (await dbRequest('readonly', store => store.get(id))) || null;
+  const result = await dbRequest('readwrite', store => store.delete(id));
+  if (record) window.UMOWCloudSync?.queueDelete(record.season, 'indexeddb_contestants', id).catch(error => console.warn('UMW sync queue:', error));
+  return result;
+}
 
 const occupations = ["Commercial Airline Pilot","Military Pilot","Helicopter Pilot","Aircraft Maintenance Engineer","Aerospace Engineer","Civil Engineer","Structural Engineer","Geotechnical Engineer","Transportation Engineer","Environmental Engineer","Mechanical Engineer","Automotive Engineer","Aerospace Systems Engineer","Electrical Engineer","Electronics Engineer","Power Systems Engineer","Telecommunications Engineer","Computer Engineer","Software Engineer","Frontend Software Developer","Backend Software Developer","Full-Stack Developer","Mobile App Developer","Game Developer","Cybersecurity Analyst","Data Scientist","Artificial Intelligence Engineer","Cloud Solutions Architect","Network Engineer","Systems Administrator","Chemical Engineer","Petroleum Engineer","Mining Engineer","Industrial Engineer","Manufacturing Engineer","Robotics Engineer","Mechatronics Engineer","Biomedical Engineer","Marine Engineer","Naval Architect","Renewable Energy Engineer","Architect","Interior Architect","Landscape Architect","Urban Planner","Construction Project Manager","Quantity Surveyor","Building Surveyor","Real Estate Developer","Real Estate Broker","Property Manager","Medical Doctor","Cardiologist","Dermatologist","Pediatrician","Orthopedic Surgeon","General Surgeon","Anesthesiologist","Radiologist","Psychiatrist","Neurologist","Emergency Medicine Physician","Family Medicine Physician","Dentist","Orthodontist","Pharmacist","Registered Nurse","Physical Therapist","Occupational Therapist","Medical Laboratory Scientist","Radiologic Technologist","Veterinarian","Clinical Psychologist","Nutritionist-Dietitian","Public Health Specialist","Lawyer","Corporate Attorney","Criminal Defense Lawyer","Judge","Diplomat","Foreign Service Officer","Political Scientist","Economist","Financial Analyst","Investment Banker","Portfolio Manager","Accountant","Auditor","Actuary","Management Consultant","Business Development Director","Chief Executive Officer","Startup Founder","Marketing Director","Brand Strategist","Digital Marketing Specialist","Public Relations Director","Human Resources Director","Talent Acquisition Manager","Operations Director","Supply Chain Manager","International Trade Specialist","Entrepreneur","Restaurant Owner","Hotel General Manager","Hospitality Executive","Executive Chef","Pastry Chef","Sommelier","Food Scientist","Fashion Designer","Creative Director","Luxury Brand Manager","Jewelry Designer","Industrial Designer","Graphic Designer","UX/UI Designer","Photographer","Fashion Photographer","Film Director","Film Producer","Screenwriter","Cinematographer","Actor","Television Presenter","Radio Broadcaster","Journalist","News Anchor","Sports Commentator","Singer","Recording Artist","Music Producer","Composer","Concert Pianist","Violinist","Professional Dancer","Choreographer","Theater Performer","Stand-up Comedian","Author","Novelist","University Professor","Research Scientist","Physicist","Marine Biologist","Conservation Scientist","Environmental Researcher","High School Teacher","University Lecturer","School Principal","Professional Footballer","Professional Basketball Player","Professional Volleyball Player","Professional Tennis Player","Olympic Swimmer","Professional Boxer","Mixed Martial Artist","Track and Field Athlete","Professional Golfer","Rugby Player","Formula Racing Driver","Sports Coach","Personal Trainer","Strength and Conditioning Coach","Sports Physiotherapist","Firefighter","Police Officer","Detective","Military Officer","Naval Officer","Coast Guard Officer","Intelligence Analyst","Humanitarian Aid Worker","NGO Program Director","UN Program Officer","Wildlife Conservationist","Professional Model","Commercial Model","Fitness Model","Runway Model","Male Grooming Specialist","Barber","Celebrity Hairstylist","Professional Makeup Artist","Travel Photographer","Adventure Tour Guide","Air Traffic Controller","Flight Attendant","Luxury Travel Consultant","Event Producer","Wedding Planner","Art Curator","Museum Director","Gallery Owner","Professional Chef","Coffee Roaster","Craft Brewer","Winemaker","Farmer","Agricultural Scientist","Forestry Specialist","Fisheries Officer","General Practitioner","Internal Medicine Physician","Ophthalmologist","Optometrist","Otolaryngologist (ENT Specialist)","Neurosurgeon","Cardiothoracic Surgeon","Plastic and Reconstructive Surgeon","Vascular Surgeon","Colorectal Surgeon","Urologist","Obstetrician-Gynecologist (OB-GYN)","Reproductive Endocrinologist","Maternal-Fetal Medicine Specialist","Pediatric Surgeon","Pediatric Cardiologist","Pediatric Neurologist","Neonatologist","Gastroenterologist","Hepatologist","Nephrologist","Pulmonologist","Endocrinologist","Rheumatologist","Oncologist","Hematologist","Infectious Disease Specialist","Allergist and Immunologist","Geriatrician","Pathologist","Dermatopathologist","Interventional Radiologist","Nuclear Medicine Physician","Pain Medicine Specialist","Sports Medicine Physician","Physical Medicine and Rehabilitation Physician","Sleep Medicine Specialist","Forensic Pathologist","Oral and Maxillofacial Surgeon","Periodontist","Endodontist","Prosthodontist","Pediatric Dentist","Veterinary Surgeon","Veterinary Cardiologist","Clinical Nurse Specialist","Nurse Practitioner","Nurse Anesthetist","Bridge Engineer","Highway Engineer","Railway Engineer","Water Resources Engineer","Hydraulic Engineer","Coastal Engineer","Earthquake Engineer","Fire Protection Engineer","Building Services Engineer","Geotechnical Design Engineer","Construction Engineer","Site Engineer","Project Engineer","Survey Engineer","Municipal Engineer","Sanitary Engineer","Wastewater Engineer","Environmental Remediation Engineer","HVAC Engineer","Thermal Engineer","Energy Systems Engineer","Power Electronics Engineer","Control Systems Engineer","Instrumentation Engineer","Embedded Systems Engineer","Semiconductor Engineer","Microelectronics Engineer","RF Engineer","Wireless Communications Engineer","Satellite Communications Engineer","Antenna Engineer","Optical Engineer","Photonics Engineer","Acoustical Engineer","Automotive Design Engineer","Vehicle Dynamics Engineer","Motorsport Engineer","Aviation Engineer","Flight Test Engineer","Aircraft Design Engineer","Propulsion Engineer","Avionics Engineer","Spacecraft Engineer","Rocket Propulsion Engineer","Turbine Engineer","Manufacturing Process Engineer","Quality Assurance Engineer","Quality Control Engineer","Reliability Engineer","Materials Engineer","Metallurgical Engineer","Polymer Engineer","Ceramic Engineer","Welding Engineer","Corrosion Engineer","Process Engineer","Bioprocess Engineer","Food Process Engineer","Pharmaceutical Engineer","Clinical Engineer","Rehabilitation Engineer","Tissue Engineer","Genetic Engineer","Agricultural Engineer","Irrigation Engineer","Aquaculture Engineer","Forest Engineer","Petrochemical Engineer","Reservoir Engineer","Drilling Engineer","Production Engineer (Oil and Gas)","Pipeline Engineer","Subsea Engineer","Offshore Engineer","Marine Systems Engineer","Shipbuilding Engineer","Port and Harbor Engineer","Ocean Engineer","Dredging Engineer","Explosives Engineer","Safety Engineer","HSE Engineer","Fire Safety Engineer","Ergonomics Engineer","Human Factors Engineer","Systems Integration Engineer","Systems Engineering Specialist","Automation Engineer","Industrial Automation Engineer","PLC Engineer","Robotics Systems Engineer","Artificial Intelligence Research Engineer","Machine Learning Engineer","Computer Vision Engineer","Natural Language Processing Engineer","Data Platform Engineer","Database Engineer","DevOps Engineer","Site Reliability Engineer","Platform Engineer","Application Security Engineer","Penetration Testing Specialist","Blockchain Engineer","Distributed Systems Engineer","AR/VR Engineer","Game Engine Engineer","Web Performance Engineer","Accessibility Engineer"];
 const mantras = ['Dream boldly. Work silently. Shine globally.','Discipline today, greatness tomorrow.','Be the reason someone believes in excellence.','Stay humble, stay hungry, stay extraordinary.','Lead with courage and live with purpose.','Success is built one brave step at a time.','Make every opportunity a masterpiece.','Character is the crown that never fades.','Choose kindness. Pursue greatness.','The best version of me is still becoming.'];
@@ -316,7 +325,10 @@ async function awardPhotoRequest(mode,operation){
 function majorPhotoId(entry){return getActiveSeason()+'|'+entry.key+'|'+entry.contestantId;}
 async function getMajorAwardPhoto(entry){return awardPhotoRequest('readonly',store=>store.get(majorPhotoId(entry)));}
 async function saveMajorAwardPhoto(entry,file){
-  return awardPhotoRequest('readwrite',store=>store.put({id:majorPhotoId(entry),season:getActiveSeason(),awardKey:entry.key,contestantId:entry.contestantId,photo:file,updatedAt:Date.now()}));
+  const record = {id:majorPhotoId(entry),season:getActiveSeason(),awardKey:entry.key,contestantId:entry.contestantId,photo:file,updatedAt:Date.now()};
+  const result = await awardPhotoRequest('readwrite',store=>store.put(record));
+  window.UMOWCloudSync?.queueRecord(record.season, 'indexeddb_majorAwardPhotos', record.id, record).catch(error => console.warn('UMW sync queue:', error));
+  return result;
 }
 async function renderAwardsGallery(activeTab='Minor') {
   const host=document.querySelector('.workspace-panel');
@@ -469,8 +481,23 @@ async function renderPublicVoting() {
 function swimwearDBRequest(mode,operation){
   return openContestantDB().then(db=>new Promise((resolve,reject)=>{
     const tx=db.transaction('swimwearPhotos',mode),store=tx.objectStore('swimwearPhotos');
-    let request;try{request=operation(store);}catch(error){db.close();reject(error);return;}
-    tx.oncomplete=()=>{db.close();resolve(request?.result);};
+    let request, queued = null;
+    try {
+      request = operation(store);
+      if (mode === 'readwrite' && request) request.onsuccess = () => {
+        if (request.result !== undefined && request.result !== null) {
+          const readBack = store.get(request.result);
+          readBack.onsuccess = () => { queued = readBack.result || null; };
+        }
+      };
+    } catch(error){db.close();reject(error);return;}
+    tx.oncomplete=()=>{
+      db.close();
+      if (queued && Number.isInteger(Number(queued.season))) {
+        window.UMOWCloudSync?.queueRecord(queued.season, 'indexeddb_swimwearPhotos', queued.id, queued).catch(err=>console.warn('UMW sync queue:',err));
+      }
+      resolve(request?.result);
+    };
     tx.onerror=()=>{db.close();reject(tx.error);};
     tx.onabort=()=>{db.close();reject(tx.error);};
   }));
@@ -1396,8 +1423,12 @@ function closeProfile() {
   document.getElementById('profileModalContent').innerHTML = '';
 }
 document.querySelectorAll('[data-close-profile]').forEach(button => button.addEventListener('click', closeProfile));
-renderSeason();
 const LAST_PAGE_KEY = 'umow_last_open_page';
-const validPageNames = new Set(navButtons.map(button => button.dataset.page));
-const savedPageName = localStorage.getItem(LAST_PAGE_KEY);
-if (savedPageName && validPageNames.has(savedPageName)) showPage(savedPageName);
+(async () => {
+  try { await window.UMOWCloudSync?.start(); }
+  catch (error) { console.warn('UMW cloud startup deferred:', error); }
+  await renderSeason();
+  const validPageNames = new Set(navButtons.map(button => button.dataset.page));
+  const savedPageName = localStorage.getItem(LAST_PAGE_KEY);
+  if (savedPageName && validPageNames.has(savedPageName)) showPage(savedPageName);
+})();
