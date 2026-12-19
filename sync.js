@@ -404,7 +404,17 @@
       started = true;
       if (navigator.onLine) {
         await subscribe();
+        // First-time bootstrap: establish a history boundary before restoring the
+        // current cloud snapshot. This avoids replaying old migration events over
+        // data already present on the primary tablet.
+        if (localStorage.getItem(cursorKey()) === null) {
+          const { data: latest, error: cursorError } = await client.from(EVENTS)
+            .select("id").eq("owner_id", user.id).order("id", { ascending: false }).limit(1);
+          if (cursorError) throw cursorError;
+          setCursor(Number(latest?.[0]?.id || 0));
+        }
         await hydrate();
+        await pullMissedEvents();
         await flush();
       } else {
         status("Offline", "offline", "Changes remain saved locally and will sync when internet returns.");
