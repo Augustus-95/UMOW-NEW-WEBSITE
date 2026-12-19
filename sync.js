@@ -92,18 +92,16 @@
     }else if(r.namespace.startsWith("indexeddb_")){
         const name=r.namespace.slice(9);
         if(!["contestants","majorAwardPhotos","swimwearPhotos"].includes(name))return;
-        if(force){
-          const current=await tx(name,"readonly",store=>store.get(r.record_key));
-          if(current){
-            const localStamp=Number(current.updatedAt)||Date.parse(current.updatedAt)||0;
-            const remoteStamp=Number(r.payload?.updatedAt)||Date.parse(r.payload?.updatedAt)||stamp;
-            if(localStamp>=remoteStamp){
-              markSeen(r.season,r.namespace,r.record_key,stamp);
-              if(localStamp>remoteStamp){
-                await enqueue({operation:"upsert",season:r.season,namespace:r.namespace,record_key:r.record_key,payload:current});
-              }
-              return;
+        const current=await tx(name,"readonly",store=>store.get(r.record_key));
+        if(current){
+          const localStamp=Number(current.updatedAt)||Date.parse(current.updatedAt)||0;
+          const remoteStamp=Number(r.payload?.updatedAt)||Date.parse(r.payload?.updatedAt)||stamp;
+          if((force&&localStamp>=remoteStamp)||(!force&&localStamp>remoteStamp)){
+            markSeen(r.season,r.namespace,r.record_key,stamp);
+            if(localStamp>remoteStamp){
+              await enqueue({operation:"upsert",season:r.season,namespace:r.namespace,record_key:r.record_key,payload:current});
             }
+            return;
           }
         }
         const value=await deserialize(r.payload);
@@ -120,7 +118,16 @@
       try{localStorage.removeItem(e.record_key);}finally{remoteApplying--;}
     }else if(e.namespace.startsWith("indexeddb_")){
       const name=e.namespace.slice(9);
-      if(["contestants","majorAwardPhotos","swimwearPhotos"].includes(name))await tx(name,"readwrite",store=>store.delete(e.record_key));
+      if(["contestants","majorAwardPhotos","swimwearPhotos"].includes(name)){
+        const current=await tx(name,"readonly",store=>store.get(e.record_key));
+        const localStamp=Number(current?.updatedAt)||Date.parse(current?.updatedAt)||0;
+        if(current&&localStamp>stamp){
+          markSeen(e.season,e.namespace,e.record_key,stamp);
+          await enqueue({operation:"upsert",season:e.season,namespace:e.namespace,record_key:e.record_key,payload:current});
+          return;
+        }
+        await tx(name,"readwrite",store=>store.delete(e.record_key));
+      }
     }
     markSeen(e.season,e.namespace,e.record_key,stamp);
   }
