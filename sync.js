@@ -45,7 +45,30 @@
       statusNode = document.createElement("span");
       statusNode.id = "umowCloudStatus";
       statusNode.className = "umow-cloud-status";
-      document.querySelector(".topbar")?.insertBefore(statusNode, document.querySelector(".season-switcher"));
+      const topbar = document.querySelector(".topbar");
+      topbar?.insertBefore(statusNode, document.querySelector(".season-switcher"));
+      const recoverButton = document.createElement("button");
+      recoverButton.type = "button";
+      recoverButton.id = "umowTabletRecovery";
+      recoverButton.className = "outline-button";
+      recoverButton.textContent = "RESTORE TO THIS TABLET";
+      recoverButton.title = "Restore missing UMW records without replacing anything already on this device.";
+      recoverButton.addEventListener("click", async () => {
+        if (!confirm("Restore missing contestants, photos and season records from the cloud to this tablet? Existing tablet records will be kept. After recovery, this tablet will stop syncing with other devices.")) return;
+        recoverButton.disabled = true;
+        recoverButton.textContent = "RESTORING…";
+        try {
+          const result = await recoverCloudSnapshotToThisDevice();
+          alert("Recovery complete: " + result.restored + " missing records restored; " + result.skipped + " existing records kept. The page will reload in tablet-only mode.");
+          window.location.reload();
+        } catch (error) {
+          console.error("UMW tablet recovery:", error);
+          alert("Recovery was not completed: " + (error.message || error));
+          recoverButton.disabled = false;
+          recoverButton.textContent = "RESTORE TO THIS TABLET";
+        }
+      });
+      topbar?.insertBefore(recoverButton, document.querySelector(".season-switcher"));
     }
     if (statusNode) {
       statusNode.dataset.state = state;
@@ -185,11 +208,11 @@
     if (navigator.onLine) flush().catch(() => {});
   }
   async function queueRecord(season, namespace, key, payload) {
-    if (!started || !user) return;
+    if (!started || !user || localStorage.getItem("umow_tablet_local_only") === "true") return;
     return enqueue({ operation: "upsert", season: Number(season) || 0, namespace, record_key: String(key), payload });
   }
   async function queueDelete(season, namespace, key) {
-    if (!started || !user) return;
+    if (!started || !user || localStorage.getItem("umow_tablet_local_only") === "true") return;
     return enqueue({ operation: "delete", season: Number(season) || 0, namespace, record_key: String(key), payload: null });
   }
   async function queueLocalStorage(key, raw) {
@@ -379,6 +402,37 @@
       }
     }
   }
+  async function recoverCloudSnapshotToThisDevice() {
+    if (!client || !user || !navigator.onLine) throw new Error('Connect to the internet and sign in as the UMW Director before restoring.');
+    if (!db) db = await openDb();
+    const rows = await remoteRows();
+    let restored = 0, skipped = 0, failed = 0;
+    for (const row of rows) {
+      try {
+        if (row.namespace === 'local_storage') {
+          if (row.record_key === 'umow_last_open_page' || localStorage.getItem(row.record_key) !== null) { skipped++; continue; }
+          if (typeof row.payload?.raw === 'string') {
+            remoteApplying++;
+            try { nativeSetItem.call(localStorage, row.record_key, row.payload.raw); } finally { remoteApplying--; }
+            restored++;
+          }
+        } else if (row.namespace.startsWith('indexeddb_')) {
+          const storeName = row.namespace.slice('indexeddb_'.length);
+          if (!SYNCABLE_STORES.has(storeName)) { skipped++; continue; }
+          const existing = await tx(storeName, 'readonly', store => store.get(row.record_key));
+          if (existing) { skipped++; continue; }
+          const value = await deserialize(row.payload);
+          await tx(storeName, 'readwrite', store => store.put(value));
+          restored++;
+        } else skipped++;
+      } catch (error) { failed++; console.error('UMW tablet recovery failed:', row.namespace, row.record_key, error); }
+    }
+    if (failed) throw new Error('Restored ' + restored + ' missing records; ' + failed + ' records need attention. Existing local records were kept.');
+    nativeSetItem.call(localStorage, 'umow_tablet_local_only', 'true');
+    if (channel && client) { await client.removeChannel(channel); channel = null; }
+    status('Tablet-only', 'offline', 'Cloud snapshot restored. This device is now local-only; no further cross-device sync will run.');
+    return { total: rows.length, restored, skipped };
+  }
   async function hydrate() {
     await pullMissedEvents();
     const localContestants = (await tx("contestants", "readonly", store => store.count())) || 0;
@@ -429,6 +483,11 @@
       user = data.session?.user || null;
       if (!user || user.email?.toLowerCase() !== EXPECTED_EMAIL) {
         status("Local mode", "offline", "Sign in with the UMW Director account for cloud sync.");
+        return;
+      }
+      if (localStorage.getItem("umow_tablet_local_only") === "true") {
+        started = true;
+        status("Tablet-only", "offline", "This device is local-only. Cloud sync is disabled; cloud backup remains untouched.");
         return;
       }
       const queued = (await tx("syncOutbox", "readonly", store => store.getAll())) || [];
@@ -483,7 +542,7 @@
   }
 
   window.UMOWCloudSync = {
-    start, stop, queueRecord, queueDelete, queueLocalStorage, flush,
+    start, stop, queueRecord, queueDelete, queueLocalStorage, flush, recoverCloudSnapshotToThisDevice,
     get deviceId() { return deviceId; },
     get status() { return statusNode?.dataset.state || "unknown"; }
   };
