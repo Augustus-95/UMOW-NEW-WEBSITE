@@ -866,3 +866,6 @@ body:not(.umow-authenticated) .app-shell{visibility:hidden;pointer-events:none}
 
 /* Overall preliminary scoreboard live search */
 .scoreboard-search{display:grid;gap:8px;max-width:520px;margin:22px 0 18px}.scoreboard-search .field-label{margin:0;color:var(--gold,#d8bd7a);font-size:.72rem;letter-spacing:.12em}.scoreboard-search .form-input{width:100%;box-sizing:border-box}.scoreboard-search small{color:var(--muted,#aeb8c6);font-size:.78rem}
+
+/* Keep native hidden state stronger than every component display rule. */
+[hidden] { display: none !important; }
