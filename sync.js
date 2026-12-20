@@ -25,7 +25,7 @@
   const nativeRemoveItem = Storage.prototype.removeItem;
   function shouldSyncLocal(key) {
     return String(key).startsWith("umow_") && key !== "umow_last_open_page" &&
-      key !== DEVICE_KEY && !String(key).startsWith("umow_sync_");
+      key !== DEVICE_KEY && key !== "umow_tablet_local_only" && !String(key).startsWith("umow_sync_");
   }
   Storage.prototype.setItem = function(key, value) {
     nativeSetItem.call(this, key, value);
@@ -51,15 +51,15 @@
       recoverButton.type = "button";
       recoverButton.id = "umowTabletRecovery";
       recoverButton.className = "outline-button";
-      recoverButton.textContent = "RESTORE TO THIS TABLET";
-      recoverButton.title = "Restore missing UMW records without replacing anything already on this device.";
+      recoverButton.textContent = "REPAIR THIS DEVICE";
+      recoverButton.title = "Restore missing UMW records while keeping this device connected to cloud sync.";
       recoverButton.addEventListener("click", async () => {
-        if (!confirm("Restore missing contestants, photos and season records from the cloud to this tablet? Existing tablet records will be kept. After recovery, this tablet will stop syncing with other devices.")) return;
+        if (!confirm("Restore missing contestants, photos and season records from the cloud to this tablet? Existing tablet records will be kept. Automatic cloud syncing will remain enabled.")) return;
         recoverButton.disabled = true;
         recoverButton.textContent = "RESTORING…";
         try {
           const result = await recoverCloudSnapshotToThisDevice();
-          alert("Recovery complete: " + result.restored + " missing records restored; " + result.skipped + " existing records kept. The page will reload in tablet-only mode.");
+          alert("Recovery complete: " + result.restored + " missing records restored; " + result.skipped + " existing records kept. Automatic cloud sync remains enabled. The page will reload.");
           window.location.reload();
         } catch (error) {
           console.error("UMW tablet recovery:", error);
@@ -428,9 +428,21 @@
       } catch (error) { failed++; console.error('UMW tablet recovery failed:', row.namespace, row.record_key, error); }
     }
     if (failed) throw new Error('Restored ' + restored + ' missing records; ' + failed + ' records need attention. Existing local records were kept.');
-    nativeSetItem.call(localStorage, 'umow_tablet_local_only', 'true');
-    if (channel && client) { await client.removeChannel(channel); channel = null; }
-    status('Tablet-only', 'offline', 'Cloud snapshot restored. This device is now local-only; no further cross-device sync will run.');
+    for (const row of rows) {
+      if (row.namespace !== 'local_storage' || !['umow_current_season', 'umow_active_season'].includes(row.record_key) || typeof row.payload?.raw !== 'string') continue;
+      const season = Number.parseInt(row.payload.raw, 10);
+      if (Number.isInteger(season) && season > 0) {
+        remoteApplying++;
+        try { nativeSetItem.call(localStorage, row.record_key, String(season)); }
+        finally { remoteApplying--; }
+      }
+    }
+    nativeRemoveItem.call(localStorage, 'umow_tablet_local_only');
+    status('Cloud ready', 'online', 'Missing records restored. Automatic cloud sync remains enabled.');
+    await subscribe();
+    await pullMissedEvents();
+    await hydrate();
+    await flush();
     return { total: rows.length, restored, skipped };
   }
   async function hydrate() {
@@ -486,9 +498,7 @@
         return;
       }
       if (localStorage.getItem("umow_tablet_local_only") === "true") {
-        started = true;
-        status("Tablet-only", "offline", "This device is local-only. Cloud sync is disabled; cloud backup remains untouched.");
-        return;
+        nativeRemoveItem.call(localStorage, "umow_tablet_local_only");
       }
       const queued = (await tx("syncOutbox", "readonly", store => store.getAll())) || [];
       pendingKeys.clear();
