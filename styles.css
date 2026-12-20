@@ -863,3 +863,6 @@ body:not(.umow-authenticated) .app-shell{visibility:hidden;pointer-events:none}
 .umow-cloud-status[data-state="syncing"]{color:#f2d28a;border-color:rgba(199,169,107,.5)}
 .umow-cloud-status[data-state="offline"]{color:#e6b7a7;border-color:rgba(190,110,90,.45)}
 @media(max-width:700px){.umow-cloud-status{font-size:9px;padding:7px 8px;letter-spacing:.03em}}
+
+/* Overall preliminary scoreboard live search */
+.scoreboard-search{display:grid;gap:8px;max-width:520px;margin:22px 0 18px}.scoreboard-search .field-label{margin:0;color:var(--gold,#d8bd7a);font-size:.72rem;letter-spacing:.12em}.scoreboard-search .form-input{width:100%;box-sizing:border-box}.scoreboard-search small{color:var(--muted,#aeb8c6);font-size:.78rem}
