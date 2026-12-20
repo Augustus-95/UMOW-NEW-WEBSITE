@@ -1429,24 +1429,10 @@ function closeProfile() {
   document.getElementById('profileModalContent').innerHTML = '';
 }
 document.querySelectorAll('[data-close-profile]').forEach(button => button.addEventListener('click', closeProfile));
-window.addEventListener('umow-cloud-record-updated', () => {
-  const currentPage = navButtons.find(button => button.classList.contains('active'))?.dataset.page || 'Home';
-  const focusedTag = document.activeElement?.tagName;
-  if (currentPage === 'Registration' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(focusedTag)) return;
-  if (currentPage === 'Home') renderSeason().catch(error => console.warn('UMW cloud refresh:', error));
-  else if (currentPage === 'Contestants') {
-    if (document.getElementById('profileModal')?.classList.contains('open')) closeProfile();
-    renderContestants().catch(error => console.warn('UMW cloud refresh:', error));
-  } else {
-    try { showPage(currentPage); }
-    catch (error) { console.warn('UMW cloud refresh:', error); }
-  }
-});
+// Automatic cloud sync is disabled for the tablet-only UMW setup.
 
 const LAST_PAGE_KEY = 'umow_last_open_page';
 (async () => {
-  try { await window.UMOWCloudSync?.start(); }
-  catch (error) { console.warn('UMW cloud startup deferred:', error); }
   await renderSeason();
   const validPageNames = new Set(navButtons.map(button => button.dataset.page));
   const savedPageName = localStorage.getItem(LAST_PAGE_KEY);
