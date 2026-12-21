@@ -394,7 +394,7 @@ async function renderAwardsGallery(activeTab='Minor') {
   const swimScores=window.UMOWSeasonStore.get('swimwear_final_scores',{}),swimWinner=Object.values(swimScores).filter(row=>row&&Number.isFinite(Number(row.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
   const formalIds=window.UMOWSeasonStore.get('formal_finalist_ids',[]),formalScores=window.UMOWSeasonStore.get('formal_final_scores',{});
   const formalWinner=formalIds.map(id=>formalScores[id]).filter(row=>row&&Number.isFinite(Number(row.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
-  const grandFinalists=await getGrandFinalists(),directorWinners=grandFinalists.length===7?getDirectorChoiceWinner(grandFinalists):[];
+  const grandFinalists=await getGrandFinalists(),directorWinners=grandFinalists.length===grandFinalistCount()?getDirectorChoiceWinner(grandFinalists):[];
   const getPerson=id=>byId.get(id);
   const entries=[];
   if(voteWinner&&voteWinner.votes>0&&window.UMOWSeasonStore.get('peoples_choice_announcement_progress',{}).complete){
@@ -813,7 +813,7 @@ async function renderTop7Announcement(){
 function renderQnaIntroduction(){
  const host=document.querySelector('.workspace-panel');
  panelTitle.textContent='QUESTION & ANSWER COMPETITION';
- host.innerHTML='<div class="swimwear-intro formalwear-intro qna-intro"><div class="eyebrow">GRAND FINALS</div><h2>THE QUESTION &amp; ANSWER COMPETITION</h2><p class="swimwear-intro-lead">Intelligence. Conviction. A voice for the world.</p><div class="swimwear-banner-frame"><img src="./qna-intro-banner.webp" alt="Ultimate Man of the World Question and Answer Competition — Top 7 finalists"></div><p class="swimwear-intro-copy">Seven finalists take the stage to express their ideas, values, and vision on the issues that shape our world. Every answer is a chance to lead with purpose.</p><button class="gold-button swimwear-enter" id="enterQnaCompetition">ENTER Q&amp;A COMPETITION</button><p class="swimwear-intro-note">OFFICIAL INTRODUCTION • MIDNIGHT NAVY &amp; GOLD</p></div>';
+ host.innerHTML='<div class="swimwear-intro formalwear-intro qna-intro"><div class="eyebrow">GRAND FINALS</div><h2>THE QUESTION &amp; ANSWER COMPETITION</h2><p class="swimwear-intro-lead">Intelligence. Conviction. A voice for the world.</p><div class="swimwear-banner-frame"><img src="./qna-intro-banner.webp" alt="Ultimate Man of the World Question and Answer Competition finalists"></div><p class="swimwear-intro-copy">The finalists take the stage to express their ideas, values, and vision on the issues that shape our world. Every answer is a chance to lead with purpose.</p><button class="gold-button swimwear-enter" id="enterQnaCompetition">ENTER Q&amp;A COMPETITION</button><p class="swimwear-intro-note">OFFICIAL INTRODUCTION • MIDNIGHT NAVY &amp; GOLD</p></div>';
  document.getElementById('enterQnaCompetition').addEventListener('click',()=>showPage('Q and A'));
 }
 function renderFormalWearIntroduction(){
