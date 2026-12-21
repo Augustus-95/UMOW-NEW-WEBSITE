@@ -150,6 +150,8 @@ async function renderSeason() {
     selector.value = String(active);
   }
   document.querySelectorAll('[data-season-label]').forEach(node => node.textContent = 'SEASON ' + active);
+  const fashionHouseNav=document.querySelector('[data-page="Fashion Houses Announcement"]');
+  if(fashionHouseNav) fashionHouseNav.hidden=active<3;
   const seasonNumber = document.getElementById('seasonNumber');
   if (seasonNumber) seasonNumber.textContent = String(active).padStart(2, '0');
   try { const contestants = await getContestants(); updateSeasonDashboard(contestants.length); } catch (error) { console.error(error); }
