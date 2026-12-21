@@ -23,7 +23,7 @@ body{font:16px system-ui;background:#10131b;color:#f4f0e6;margin:0;padding:22px}
    const storeNames=Array.from(db.objectStoreNames);
    const report={database:db.name,version:db.version,stores:{},seasonPointers:{current:localStorage.getItem('umow_current_season'),active:localStorage.getItem('umow_active_season')},season3Export:{}};
    const tx=db.transaction(storeNames,'readonly');
-   const reads=storeNames.map(async name=>{
+   const txDone=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});\n   const reads=storeNames.map(async name=>{
     const rows=await reqPromise(tx.objectStore(name).getAll());
     const counts={};
     for(const row of rows){const raw=row&&row.season;const key=raw===undefined?'(no season field)':String(raw);counts[key]=(counts[key]||0)+1;}
@@ -32,7 +32,7 @@ body{font:16px system-ui;background:#10131b;color:#f4f0e6;margin:0;padding:22px}
     if(matches.length)report.season3Export[name]=matches;
    });
    await Promise.all(reads);
-   await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});
+   await txDone;
    db.close();
    const total=Object.values(report.stores).reduce((sum,x)=>sum+x.season3,0);
    report.totalSeason3Records=total;
