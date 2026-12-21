@@ -1202,13 +1202,45 @@ async function renderCrownKingsGallery(){
 
 async function renderHallOfFame(){
  const host=document.querySelector('.workspace-panel');panelTitle.textContent='HALL OF FAME';
- const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
- if(!rows.length){host.innerHTML='<div class="reveal-gate"><h2>Hall of Fame</h2><p>The champion profile will appear here after the Grand Finals results are complete.</p><button class="gold-button" id="openHallFinals">OPEN FINALS SCOREBOARD</button></div>';document.getElementById('openHallFinals').addEventListener('click',()=>showPage('Finals Scoreboard'));return;}
- const champion=rows[0].person,key=getActiveSeason()+'|king-gallery-hero|'+champion.id;
- const [saved,crownPhoto,formal]=await Promise.all([swimwearDBRequest('readonly',store=>store.get(key)),swimwearDBRequest('readonly',store=>store.get(getActiveSeason()+'|crown-kings-photo|'+champion.id)),getFormalPhoto(champion.id)]);
- const src=saved?.dataUrl||crownPhoto?.dataUrl||formal?.dataUrl||(champion.photo?photoURL(champion.photo):'');
- host.innerHTML='<div class="hall-of-fame-page"><header class="hall-of-fame-heading"><span>SEASON '+getActiveSeason()+' • GRAND FINALS CHAMPION</span><h2>HALL OF FAME</h2></header><article class="hall-of-fame-card"><div class="hall-of-fame-photo">'+(src?'<img src="'+src+'" alt="'+escapeHTML(champion.name)+'">':'<span>CHAMPION PHOTO</span>')+'</div><div class="hall-of-fame-identity"><h3>'+escapeHTML(champion.name)+'</h3><p>'+escapeHTML((champion.country||'').toUpperCase())+'</p></div></article></div>';
- host.querySelector('.hall-of-fame-photo img')?.addEventListener('click',()=>{const img=host.querySelector('.hall-of-fame-photo img');let box=document.getElementById('hallOfFameLightbox');if(!box){box=document.createElement('div');box.id='hallOfFameLightbox';box.className='finalist-archive-lightbox';box.innerHTML='<button type="button" aria-label="Close enlarged photo">×</button><img alt=""><p></p>';document.body.appendChild(box);const close=()=>{box.hidden=true;box.querySelector('img').src='';};box.querySelector('button').addEventListener('click',close);box.addEventListener('click',e=>{if(e.target===box)close();});}box.querySelector('img').src=img.src;box.querySelector('img').alt=img.alt;box.querySelector('p').textContent=champion.name+' — '+(champion.country||'');box.hidden=false;});
+ const originalActive=getActiveSeason(),current=getCurrentSeason(),champions=[];
+ try{
+  for(let season=1;season<=current;season++){
+   localStorage.setItem(ACTIVE_SEASON_KEY,String(season));
+   const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
+   if(!rows.length)continue;
+   const champion=rows[0].person,key=season+'|king-gallery-hero|'+champion.id;
+   const [saved,crownPhoto,formal]=await Promise.all([
+    swimwearDBRequest('readonly',store=>store.get(key)),
+    swimwearDBRequest('readonly',store=>store.get(season+'|crown-kings-photo|'+champion.id)),
+    getFormalPhoto(champion.id)
+   ]);
+   const src=saved?.dataUrl||crownPhoto?.dataUrl||formal?.dataUrl||(champion.photo?photoURL(champion.photo):'');
+   champions.push({season,champion,src});
+  }
+ }catch(error){console.error('Hall of Fame archive:',error);}
+ finally{
+  localStorage.setItem(ACTIVE_SEASON_KEY,String(originalActive));
+  const selector=document.getElementById('seasonSelector');if(selector)selector.value=String(originalActive);
+  document.querySelectorAll('[data-season-label]').forEach(node=>node.textContent='SEASON '+originalActive);
+  const seasonNumber=document.getElementById('seasonNumber');if(seasonNumber)seasonNumber.textContent=String(originalActive).padStart(2,'0');
+ }
+ if(!champions.length){
+  host.innerHTML='<div class="reveal-gate"><h2>Hall of Fame</h2><p>Season champions will be added here after each season’s Grand Finals results are completed.</p><button class="gold-button" id="openHallFinals">OPEN FINALS SCOREBOARD</button></div>';
+  document.getElementById('openHallFinals').addEventListener('click',()=>showPage('Finals Scoreboard'));
+  return;
+ }
+ host.innerHTML='<div class="hall-of-fame-page"><header class="hall-of-fame-heading"><span>THE LEGACY OF ULTIMATE MAN OF THE WORLD</span><h2>HALL OF FAME</h2><p>ALL SEASON CHAMPIONS</p></header><section class="hall-of-fame-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start;">'+champions.map(item=>'<article class="hall-of-fame-card" style="min-width:0;overflow:hidden;"><div class="hall-of-fame-season" style="text-align:center;padding:16px 10px 10px;color:#d9c58a;letter-spacing:3px;font-weight:700;">SEASON '+item.season+' • GRAND FINALS CHAMPION</div><div class="hall-of-fame-photo">'+(item.src?'<img src="'+escapeHTML(item.src)+'" alt="'+escapeHTML(item.champion.name)+' — Season '+item.season+' Champion">':'<span>CHAMPION PHOTO</span>')+'</div><div class="hall-of-fame-identity"><h3>'+escapeHTML(item.champion.name)+'</h3><p>'+escapeHTML((item.champion.country||'').toUpperCase())+'</p></div></article>').join('')+'</section></div>';
+ host.querySelectorAll('.hall-of-fame-photo img').forEach(img=>img.addEventListener('click',()=>{
+  let box=document.getElementById('hallOfFameLightbox');
+  if(!box){
+   box=document.createElement('div');box.id='hallOfFameLightbox';box.className='finalist-archive-lightbox';
+   box.innerHTML='<button type="button" aria-label="Close enlarged photo">×</button><img alt=""><p></p>';document.body.appendChild(box);
+   const close=()=>{box.hidden=true;box.querySelector('img').src='';};
+   box.querySelector('button').addEventListener('click',close);
+   box.addEventListener('click',event=>{if(event.target===box)close();});
+  }
+  box.querySelector('img').src=img.src;box.querySelector('img').alt=img.alt;box.querySelector('p').textContent=img.alt;box.hidden=false;
+ }));
 }
 function showPage(pageName) {
   localStorage.setItem('umow_last_open_page', pageName);
