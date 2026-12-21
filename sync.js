@@ -98,7 +98,8 @@
         if (!d.objectStoreNames.contains("fashionHousePhotos")) {
           const s = d.createObjectStore("fashionHousePhotos", { keyPath: "id" });
           s.createIndex("season", "season", { unique: false });
-        }\n        if (!d.objectStoreNames.contains("syncOutbox")) {
+        }
+        if (!d.objectStoreNames.contains("syncOutbox")) {
           const s = d.createObjectStore("syncOutbox", { keyPath: "id" });
           s.createIndex("createdAt", "createdAt", { unique: false });
         }
