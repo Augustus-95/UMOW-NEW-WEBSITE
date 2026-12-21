@@ -674,7 +674,7 @@ function shuffleQna(items){const a=items.slice();for(let i=a.length-1;i>0;i--){c
 async function renderQnaStudio(){
  const host=document.querySelector('.workspace-panel'),finalistCount=grandFinalistCount();panelTitle.textContent='QUESTION & ANSWER COMPETITION';
  const top7State=window.UMOWSeasonStore.get('top7_announcement_progress',{});
- if(!top7State.complete){host.innerHTML='<div class="reveal-gate"><h2>Question & Answer Competition</h2><p>Complete the Top '+finalistCount+' announcement before starting the Q&A round.</p><button class="gold-button" id="qnaTop7Gate">OPEN TOP '+finalistCount+' ANNOUNCEMENT</button></div>';document.getElementById('qnaTop7Gate').addEventListener('click',()=>showPage('Top '+finalistCount+' Announcement'));return;}
+ if(!top7State.complete){host.innerHTML='<div class="reveal-gate"><h2>Question & Answer Competition</h2><p>Complete the Top '+finalistCount+' announcement before starting the Q&A round.</p><button class="gold-button" id="qnaTop7Gate">OPEN TOP '+finalistCount+' ANNOUNCEMENT</button></div>';document.getElementById('qnaTop7Gate').addEventListener('click',()=>showPage('Top 7 Announcement'));return;}
  const formalIds=window.UMOWSeasonStore.get('formal_finalist_ids',[]),formalScores=window.UMOWSeasonStore.get('formal_final_scores',{}),ranked=formalIds.map(id=>formalScores[id]).filter(Boolean).sort((a,b)=>b.average-a.average),top7=ranked.slice(0,finalistCount).map(x=>x.contestantId);
  if(top7.length!==finalistCount){host.innerHTML='<div class="reveal-gate"><h2>Top '+finalistCount+' data unavailable</h2><p>Seven completed Formal Wear results are required.</p></div>';return;}
  const people=await getContestants(),byId=new Map(people.map(p=>[p.id,p])),finalists=top7.map(id=>byId.get(id)).filter(Boolean);
