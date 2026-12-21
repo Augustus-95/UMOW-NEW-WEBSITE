@@ -869,3 +869,23 @@ body:not(.umow-authenticated) .app-shell{visibility:hidden;pointer-events:none}
 
 /* Keep native hidden state stronger than every component display rule. */
 [hidden] { display: none !important; }
+
+/* Season 3+ Fashion Forward Awardees */
+.fashion-house-groups{display:grid;grid-template-columns:1fr;gap:28px;margin-top:24px}
+.fashion-house-group{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(7,20,38,.48)}
+.fashion-house-banner{padding:18px;text-align:center;background:linear-gradient(120deg,rgba(214,182,109,.18),rgba(7,20,38,.9));border-bottom:1px solid var(--line)}
+.fashion-house-banner span{font:600 9px Montserrat,sans-serif;letter-spacing:2px;color:var(--gold)}
+.fashion-house-banner h3{font:600 clamp(20px,3vw,28px) Cinzel,serif;letter-spacing:2px;color:var(--gold2);margin:8px 0 0}
+.fashion-house-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:18px}
+.fashion-house-card{min-width:0;background:rgba(16,36,59,.8);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.fashion-house-photo{display:flex;width:100%;aspect-ratio:3/4;align-items:center;justify-content:center;padding:0;border:0;background:#091727;overflow:hidden;cursor:zoom-in;color:var(--gold)}
+.fashion-house-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.fashion-house-photo-placeholder{font:600 10px Montserrat,sans-serif;letter-spacing:1px}
+.fashion-house-identity{padding:14px;display:flex;flex-direction:column;gap:7px}
+.fashion-house-identity strong{font:600 13px Montserrat,sans-serif;overflow-wrap:anywhere}
+.fashion-house-identity small{font:600 10px Montserrat,sans-serif;letter-spacing:1px;color:var(--gold)}
+.fashion-house-identity .major-photo-upload{margin-top:7px}
+.fashion-house-reveal-photo{width:min(100%,360px);aspect-ratio:3/4;margin:18px auto;background:#091727;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
+.fashion-house-reveal-photo img{width:100%;height:100%;object-fit:cover}
+.fashion-house-reveal-name{font:600 22px Cinzel,serif;color:var(--gold2);margin:12px 0 4px}
+@media(max-width:600px){.fashion-house-pair{gap:10px;padding:10px}.fashion-house-identity{padding:10px}.fashion-house-identity strong{font-size:11px}.fashion-house-identity .major-photo-upload{font-size:8px;padding:8px 5px}}
