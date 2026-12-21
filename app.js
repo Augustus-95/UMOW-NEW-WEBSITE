@@ -1294,12 +1294,15 @@ function showPage(pageName) {
         action = document.createElement('button'); action.id = 'startSeasonAction'; action.className = 'gold-button';
         action.addEventListener('click', async () => {
           const current = getCurrentSeason(), active = getActiveSeason();
-          const target = active > 1 ? active : current + 1, source = target - 1;
+          // The selected season may be newer than the persisted "current" pointer
+          // (for example after cloud restore). Always advance beyond the newest of both.
+          const latest = Math.max(Number(current) || 1, Number(active) || 1);
+          const source = latest, target = latest + 1;
           const existing = (await dbRequest('readonly', store => store.index('season').getAll(target))) || [];
           const sourcePeople = (await dbRequest('readonly', store => store.index('season').getAll(source))) || [];
           if (!sourcePeople.length) { alert('No contestants were found in Season ' + source + '. Season ' + target + ' was not changed.'); return; }
-          const isRecovery = target === current && existing.length < sourcePeople.length;
-          const prompt = isRecovery ? 'Restore missing contestants from Season ' + source + ' into Season ' + target + '? Existing Season ' + target + ' contestants and records will be kept.' : 'Create Season ' + target + ' and carry over contestants from Season ' + source + '? Previous seasons will remain unchanged.';
+          if (existing.length) { alert('Season ' + target + ' already has ' + existing.length + ' contestants. To avoid overwriting or duplicating data, no new season was created.'); return; }
+          const prompt = 'Create Season ' + target + ' and carry over contestants from Season ' + source + '? Previous seasons will remain unchanged.';
           if (!window.confirm(prompt)) return;
           action.disabled = true; action.textContent = 'CARRYING OVER CONTESTANTS…';
           try {
