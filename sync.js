@@ -552,7 +552,7 @@
   }
 
   window.UMOWCloudSync = {
-    start, stop, queueRecord, queueDelete, queueLocalStorage, flush, recoverCloudSnapshotToThisDevice,
+    start, stop, queueRecord, queueDelete, queueLocalStorage, flush, refresh: hydrate, recoverCloudSnapshotToThisDevice,
     get deviceId() { return deviceId; },
     get status() { return statusNode?.dataset.state || "unknown"; }
   };
