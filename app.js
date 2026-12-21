@@ -1122,9 +1122,10 @@ async function renderFinalistsGallery(){
 async function getFinalistArchivePortrait(id){return swimwearDBRequest('readonly',store=>store.get(getActiveSeason()+'|archive-original|'+id));}
 async function saveFinalistArchivePortrait(id,dataUrl){return swimwearDBRequest('readwrite',store=>store.put({id:getActiveSeason()+'|archive-original|'+id,season:getActiveSeason(),contestantId:id,dataUrl,updatedAt:Date.now()}));}
 async function renderFinalistsGallery(){
- const host=document.querySelector('.workspace-panel');panelTitle.textContent='FINALISTS GALLERY';
+ const host=document.querySelector('.workspace-panel'),finalistCount=grandFinalistCount();panelTitle.textContent='FINALISTS GALLERY';
+ const progress=window.UMOWSeasonStore.get('final_placement_announcement_progress',{});
  const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
- if(rows.length!==7){host.innerHTML='<div class="reveal-gate"><h2>Finalists Gallery</h2><p>Complete all seven Q&amp;A scores and final results first. The archive will display 2nd place through 7th place; the champion has a separate gallery.</p><button class="gold-button" id="openFinals">OPEN FINALS SCOREBOARD</button></div>';document.getElementById('openFinals').addEventListener('click',()=>showPage('Finals Scoreboard'));return;}
+ if(rows.length!==finalistCount||!progress.complete){host.innerHTML='<div class="reveal-gate"><h2>Finalists Gallery</h2><p>Complete the final placement announcement first. This archive presents the runner-up placements; the champion has a separate gallery.</p><button class="gold-button" id="openPlacementsForGallery">OPEN PLACEMENT RESULTS</button></div>';document.getElementById('openPlacementsForGallery').addEventListener('click',()=>showPage('Placement Results'));return;}
  const people=await getContestants(),byId=new Map(people.map(p=>[p.id,p]));
  const awardsMinor=allPreliminaryComplete()?calculateMinorAwards(people):[];
  const major=majorAwardResults(),special=[];
