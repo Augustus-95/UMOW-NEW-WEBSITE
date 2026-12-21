@@ -424,7 +424,7 @@ async function renderAwardsGallery(activeTab='Minor') {
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent='AWARDS GALLERY';
   const tabs=['Minor','Major','Special',...(getActiveSeason()>=3?['Fashion Forward Awardees']:[])];
-  const tabMarkup='<div class="award-gallery-tabs" role="tablist">'+tabs.map(tab=>'<button class="award-gallery-tab '+(tab===activeTab?'active':'')+'" data-award-tab="'+tab+'" role="tab" aria-selected="'+(tab===activeTab?'true':'false')+'">'+tab+' Awards</button>').join('')+'</div>';
+  const tabMarkup='<div class="award-gallery-tabs" role="tablist">'+tabs.map(tab=>'<button class="award-gallery-tab '+(tab===activeTab?'active':'')+'" data-award-tab="'+tab+'" role="tab" aria-selected="'+(tab===activeTab?'true':'false')+'">'+(tab==='Fashion Forward Awardees'?tab:tab+' Awards')+'</button>').join('')+'</div>';
   if(activeTab==='Fashion Forward Awardees'){
     if(getActiveSeason()<3){host.innerHTML='<div class="reveal-gate"><h2>Fashion Forward Awardees</h2><p>This feature begins in Season 3.</p></div>';return;}
     await renderFashionHouseGallery(host,tabMarkup);return;
