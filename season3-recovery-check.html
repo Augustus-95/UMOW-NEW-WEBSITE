@@ -15,18 +15,21 @@ body{font:16px system-ui;background:#10131b;color:#f4f0e6;margin:0;padding:22px}
 <p class="warn">Open this page on the same Xiaomi Pad 5 Chrome profile where you created Season 3.</p>
 <button id="scan" type="button">Scan again</button>
 <button id="export" type="button" disabled>Download Season 3 backup</button>
+<button id="activate" type="button" disabled>Activate existing Season 3</button>
+<p><small>Activation only changes the two season selector pointers after the scan confirms Season 3 records exist. It does not add, delete, or overwrite contestant records.</small></p>
 </div>
 <div class="panel"><h2>Scan results</h2><pre id="result">Starting automatic scan…</pre><small id="status" aria-live="polite">Please keep this page open.</small></div>
 <script>
 (() => {
  const scanBtn=document.getElementById('scan');
  const exportBtn=document.getElementById('export');
+ const activateBtn=document.getElementById('activate');
  const out=document.getElementById('result');
  const status=document.getElementById('status');
  let exportData=null;
  const reqPromise=req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
  async function scanDevice(){
-  scanBtn.disabled=true;exportBtn.disabled=true;exportData=null;
+  scanBtn.disabled=true;exportBtn.disabled=true;activateBtn.disabled=true;exportData=null;
   out.textContent='Checking for the existing UMOW database…';
   status.textContent='Reading only. No changes will be made.';
   try{
@@ -61,6 +64,7 @@ body{font:16px system-ui;background:#10131b;color:#f4f0e6;margin:0;padding:22px}
    status.textContent=total?'Season 3 records found. Download the backup and keep it safe.':'No records explicitly tagged season 3 were found in this browser database. This does not prove the data is unrecoverable.';
    status.className=total?'ok':'warn';
    exportBtn.disabled=!total;
+   activateBtn.disabled=!report.stores.contestants || report.stores.contestants.season3===0;
   }catch(e){
    out.textContent='Scan could not finish: '+(e&&e.message||String(e));
    status.textContent='No data was changed.';
@@ -76,6 +80,18 @@ body{font:16px system-ui;background:#10131b;color:#f4f0e6;margin:0;padding:22px}
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
   status.textContent='Backup downloaded. Keep the file safe and send it here before any recovery attempt.';
+ });
+ activateBtn.addEventListener('click',()=>{
+  if(activateBtn.disabled)return;
+  const count=exportData?.report?.stores?.contestants?.season3||0;
+  if(!count){status.textContent='No Season 3 contestant records confirmed. Nothing changed.';return;}
+  const ok=window.confirm('Activate the '+count+' existing Season 3 contestant profiles on this device? This changes only the season selector pointers. It will not add, delete, or overwrite contestant records.');
+  if(!ok)return;
+  localStorage.setItem('umow_current_season','3');
+  localStorage.setItem('umow_active_season','3');
+  status.textContent='Season 3 is now activated on this device. Open the UMOW main website in this same Chrome profile and refresh it.';
+  status.className='ok';
+  activateBtn.disabled=true;
  });
  scanDevice();
 })();
