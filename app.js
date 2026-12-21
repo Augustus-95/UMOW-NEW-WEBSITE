@@ -1486,10 +1486,23 @@ function closeProfile() {
   document.getElementById('profileModalContent').innerHTML = '';
 }
 document.querySelectorAll('[data-close-profile]').forEach(button => button.addEventListener('click', closeProfile));
-// Automatic cloud sync is disabled for the tablet-only UMW setup.
-
 const LAST_PAGE_KEY = 'umow_last_open_page';
+async function waitForCloudInitialization() {
+  if (!window.UMOWCloudSync) return;
+  if (window.UMOWCloudSync.initialized) return;
+  await new Promise(resolve => {
+    const done = () => resolve();
+    window.addEventListener('umow-sync-initialized', done, { once: true });
+    // Start explicitly as well as listening for the auth event. start() is guarded
+    // against duplicate concurrent initialization.
+    window.UMOWCloudSync.start().catch(error => {
+      console.warn('UMW cloud initialization:', error);
+      resolve();
+    });
+  });
+}
 (async () => {
+  await waitForCloudInitialization();
   await renderSeason();
   const validPageNames = new Set(navButtons.map(button => button.dataset.page));
   const savedPageName = localStorage.getItem(LAST_PAGE_KEY);
