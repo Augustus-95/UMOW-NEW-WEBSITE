@@ -1202,6 +1202,9 @@ async function renderCrownKingsGallery(){
 
 async function renderHallOfFame(){
  const host=document.querySelector('.workspace-panel');panelTitle.textContent='HALL OF FAME';
+ // Wait for the cloud snapshot before reading earlier seasons. The app UI can become
+ // available before the asynchronous first-device hydration has finished.
+ try{await window.UMOWCloudSync?.refresh?.();}catch(error){console.warn('Hall of Fame cloud refresh:',error);}
  const originalActive=getActiveSeason(),current=getCurrentSeason(),champions=[];
  try{
   for(let season=1;season<=current;season++){
