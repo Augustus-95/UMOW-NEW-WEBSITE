@@ -66,7 +66,12 @@ async function dbRequest(mode, operation) {
 }
 const countryPool = ["Albania","Algeria","Andorra","Angola","Argentina","Australia","Austria","Bahamas","Barbados","Belarus","Belgium","Bolivia","Bosnia and Herzegovina","Brazil","Bulgaria","Cambodia","Cameroon","Canada","Cape Verde","Chile","China","Colombia","Costa Rica","Croatia","Cuba","Czechia (Czech Republic)","Denmark","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Estonia","Ethiopia","Fiji","Finland","France","Germany","Ghana","Greece","Guatemala","Honduras","Hungary","Iceland","India","Indonesia","Iran","Ireland","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kuwait","Latvia","Liechtenstein","Lithuania","Luxembourg","Malaysia","Malta","Mexico","Moldova","Monaco","Mongolia","Montenegro","Morocco","Nepal","Netherlands","New Zealand","Nicaragua","Nigeria","North Macedonia","Norway","Pakistan","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Samoa","Saudi Arabia","Senegal","Serbia","Slovakia","Slovenia","South Africa","South Korea","South Sudan","Spain","Sweden","Switzerland","Taiwan","Thailand","Tonga","Tunisia","Türkiye","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","Venezuela","Vietnam"];
 async function getContestants() {
-  const all = (await dbRequest('readonly', store => store.index('season').getAll(getActiveSeason()))) || [];
+  // IndexedDB indexes use strict key types. Older local snapshots may contain
+  // season values as strings ("1"/"2"), so getAll(seasonNumber) can return
+  // an empty list even though the contestant records are present.
+  const everyRecord = (await dbRequest('readonly', store => store.getAll())) || [];
+  const activeSeason = Number(getActiveSeason());
+  const all = everyRecord.filter(person => Number(person.season) === activeSeason);
   const assigned = new Set(all.map(person => person.country).filter(Boolean));
   const available = countryPool.filter(country => !assigned.has(country)).sort(() => Math.random() - 0.5);
   const missing = all.filter(person => !person.country);
@@ -1346,7 +1351,14 @@ function showPage(pageName) {
   sidebar.classList.toggle('collapsed', !isHome);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-navButtons.forEach(button => button.addEventListener('click', event => { event.preventDefault(); showPage(button.dataset.page); }));
+// Delegate page navigation at document level so it remains reliable on touch
+// devices even if individual sidebar buttons are re-rendered by the layout.
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-page]');
+  if (!button) return;
+  event.preventDefault();
+  showPage(button.dataset.page);
+}, true);
 document.getElementById('menuToggle')?.addEventListener('click', () => { if (window.matchMedia('(max-width:700px)').matches) sidebar.classList.toggle('open'); else sidebar.classList.toggle('collapsed'); });
 
 const photoInput = document.getElementById('contestantPhoto');
