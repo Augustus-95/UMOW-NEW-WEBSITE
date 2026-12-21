@@ -25,7 +25,7 @@ window.UMOWSeasonStore = {
 };
 
 const DB_NAME = 'umow_contestant_database';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 function openContestantDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -41,6 +41,10 @@ function openContestantDB() {
       }
       if (!db.objectStoreNames.contains('swimwearPhotos')) {
         const photos = db.createObjectStore('swimwearPhotos', { keyPath: 'id' });
+        photos.createIndex('season', 'season', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('fashionHousePhotos')) {
+        const photos = db.createObjectStore('fashionHousePhotos', { keyPath: 'id' });
         photos.createIndex('season', 'season', { unique: false });
       }
       if (!db.objectStoreNames.contains('syncOutbox')) {
@@ -341,11 +345,90 @@ async function saveMajorAwardPhoto(entry,file){
   window.UMOWCloudSync?.queueRecord(record.season, 'indexeddb_majorAwardPhotos', record.id, record).catch(error => console.warn('UMW sync queue:', error));
   return result;
 }
+
+const fashionHouses = ['HERMÈS','BALENCIAGA','GUCCI','DIOR','LOUIS VUITTON','CHANEL'];
+const fashionHouseRevealOrder = ['CHANEL','LOUIS VUITTON','DIOR','GUCCI','BALENCIAGA','HERMÈS'];
+function getFashionHouseAwardees(){return window.UMOWSeasonStore.get('fashion_house_awardees',null);}
+function fashionHousePhotoId(house,contestantId){return getActiveSeason()+'|'+house+'|'+contestantId;}
+async function fashionHousePhotoRequest(mode,operation){
+ const db=await openContestantDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('fashionHousePhotos',mode),store=tx.objectStore('fashionHousePhotos');
+  let request;
+  try{request=operation(store);}catch(error){db.close();reject(error);return;}
+  tx.oncomplete=()=>{db.close();resolve(request?.result);};
+  tx.onerror=()=>{db.close();reject(tx.error);};
+  tx.onabort=()=>{db.close();reject(tx.error);};
+ });
+}
+async function getFashionHousePhoto(house,contestantId){return fashionHousePhotoRequest('readonly',store=>store.get(fashionHousePhotoId(house,contestantId)));}
+async function saveFashionHousePhoto(house,contestantId,file){
+ const record={id:fashionHousePhotoId(house,contestantId),season:getActiveSeason(),house,contestantId,photo:file,updatedAt:Date.now()};
+ const result=await fashionHousePhotoRequest('readwrite',store=>store.put(record));
+ window.UMOWCloudSync?.queueRecord(record.season,'indexeddb_fashionHousePhotos',record.id,record).catch(error=>console.warn('UMW sync queue:',error));
+ return result;
+}
+async function generateFashionHouseAwardees(){
+ const people=await getContestants();
+ if(people.length<12){alert('At least 12 contestants are required to select the 12 unique Fashion Forward Awardees.');return;}
+ if(getFashionHouseAwardees()){alert('Fashion House Awardees have already been selected for this season.');return;}
+ const selected=shuffleList(people).slice(0,12);
+ const assignments=fashionHouses.flatMap((house,index)=>selected.slice(index*2,index*2+2).map(person=>({house,contestantId:person.id})));
+ window.UMOWSeasonStore.set('fashion_house_awardees',{assignments,generatedAt:Date.now(),eligibleCount:people.length});
+ window.UMOWSeasonStore.set('fashion_house_announcement_progress',{started:false,index:0,revealed:false,complete:false});
+ renderAwardsGallery('Fashion Forward Awardees');
+}
+async function renderFashionHouseGallery(host,tabMarkup){
+ const awardees=getFashionHouseAwardees();
+ if(!awardees){
+  host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • FASHION HOUSE RECOGNITION</div>'+tabMarkup+'<div class="reveal-gate"><h2>Fashion Forward Awardees</h2><p>Select 12 unique contestants from this season’s roster: two representatives for each of the six international fashion houses. Selection is randomized once and saved for this season.</p><button class="gold-button" id="generateFashionHouseAwardees">SELECT 12 AWARDEES</button></div></div>';
+  bindAwardTabs();
+  document.getElementById('generateFashionHouseAwardees').addEventListener('click',generateFashionHouseAwardees);
+  return;
+ }
+ const people=await getContestants(),byId=new Map(people.map(person=>[person.id,person]));
+ const groups=fashionHouses.map(house=>({house,entries:awardees.assignments.filter(item=>item.house===house).map(item=>({item,person:byId.get(item.contestantId)})).filter(row=>row.person)}));
+ host.innerHTML='<div class="award-gallery fashion-house-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • 12 UNIQUE FASHION FORWARD AWARDEES</div>'+tabMarkup+'<h2>Fashion Forward Awardees</h2><p class="score-instructions">Two selected contestants represent each fashion house. Upload or replace each representative photo independently; every change is saved automatically.</p><div class="fashion-house-groups">'+groups.map(group=>'<section class="fashion-house-group"><header class="fashion-house-banner"><span>OFFICIAL FASHION HOUSE</span><h3>'+escapeHTML(group.house)+'</h3></header><div class="fashion-house-pair">'+group.entries.map(({item,person})=>'<article class="fashion-house-card"><button type="button" class="fashion-house-photo" data-house-photo="'+escapeHTML(item.house)+'" data-house-person="'+escapeHTML(person.id)+'" aria-label="View '+escapeHTML(person.name)+' photo"><span class="fashion-house-photo-placeholder">AWARDEE PHOTO</span></button><div class="fashion-house-identity"><strong>'+escapeHTML(person.name)+'</strong><small>'+escapeHTML((person.country||'').toUpperCase())+'</small><label class="major-photo-upload">UPLOAD / REPLACE PHOTO<input type="file" accept="image/*" data-house-upload="'+escapeHTML(item.house)+'" data-house-person="'+escapeHTML(person.id)+'"></label></div></article>').join('')+'</div></section>').join('')+'</div></div>';
+ bindAwardTabs();
+ for(const group of groups){
+  for(const {item,person} of group.entries){
+   const button=host.querySelector('[data-house-photo="'+CSS.escape(item.house)+'"][data-house-person="'+CSS.escape(person.id)+'"]');
+   const saved=await getFashionHousePhoto(item.house,person.id),blob=saved?.photo||person.photo;
+   if(button&&blob){const img=document.createElement('img');img.alt=person.name+' — '+item.house;img.src=photoURL(blob);button.replaceChildren(img);button.dataset.image=img.src;button.dataset.caption=person.name+' • '+(person.country||'').toUpperCase()+' • '+item.house;}
+   button?.addEventListener('click',()=>{if(!button.dataset.image)return;let box=document.getElementById('fashionHouseLightbox');if(!box){box=document.createElement('div');box.id='fashionHouseLightbox';box.className='major-photo-lightbox';box.innerHTML='<button type="button">CLOSE ✕</button><img alt=""><p></p>';document.body.appendChild(box);box.querySelector('button').addEventListener('click',()=>box.hidden=true);}box.querySelector('img').src=button.dataset.image;box.querySelector('p').textContent=button.dataset.caption||'';box.hidden=false;});
+   const input=host.querySelector('[data-house-upload="'+CSS.escape(item.house)+'"][data-house-person="'+CSS.escape(person.id)+'"]');
+   input?.addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){alert('Please select an image file.');event.target.value='';return;}try{await saveFashionHousePhoto(item.house,person.id,file);const img=document.createElement('img');img.alt=person.name+' — '+item.house;img.src=photoURL(file);button.replaceChildren(img);button.dataset.image=img.src;button.dataset.caption=person.name+' • '+(person.country||'').toUpperCase()+' • '+item.house;}catch(error){console.error(error);alert('Could not save this Fashion House photo.');}finally{event.target.value='';}});
+  }
+ }
+}
+async function renderFashionHouseAnnouncement(){
+ const host=document.querySelector('.workspace-panel');panelTitle.textContent='FASHION HOUSES ANNOUNCEMENT';
+ if(getActiveSeason()<3){host.innerHTML='<div class="reveal-gate"><h2>Fashion Houses Announcement</h2><p>This recognition begins in Season 3 and does not change previous seasons.</p></div>';return;}
+ const awardees=getFashionHouseAwardees();
+ if(!awardees){host.innerHTML='<div class="reveal-gate"><h2>Fashion Forward Awardees</h2><p>Select the 12 awardees in Awards Gallery before beginning the announcement.</p><button class="gold-button" id="openFashionHouseGallery">OPEN AWARDS GALLERY</button></div>';document.getElementById('openFashionHouseGallery').addEventListener('click',()=>showPage('Awards Gallery'));return;}
+ const people=await getContestants(),byId=new Map(people.map(person=>[person.id,person]));
+ const sequence=fashionHouseRevealOrder.flatMap(house=>awardees.assignments.filter(item=>item.house===house).map(item=>({house,person:byId.get(item.contestantId)}))).filter(row=>row.person);
+ const stateKey='fashion_house_announcement_progress';let state=window.UMOWSeasonStore.get(stateKey,{started:false,index:0,revealed:false,complete:false});
+ const majorState=window.UMOWSeasonStore.get(ceremonyStateKey('Major'),{});
+ if(!majorState.complete){host.innerHTML='<div class="reveal-gate"><h2>Fashion Houses Announcement</h2><p>Present this segment after the Major Awards Ceremony and before the Top 35 / 36 announcement.</p><button class="outline-button" id="openMajorAwardsCeremony">OPEN MAJOR AWARDS</button></div>';document.getElementById('openMajorAwardsCeremony').addEventListener('click',()=>showPage('Major Awards Announcement'));return;}
+ if(!state.started){host.innerHTML='<div class="award-ceremony fashion-house-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • 12 FASHION FORWARD AWARDEES</div><section class="ceremony-stage"><span class="ceremony-crown">♛</span><h2>FASHION HOUSE AMBASSADORS</h2><p>Six international fashion houses will each welcome two unique representatives. The reveal begins with CHANEL.</p><div class="ceremony-count">12 INDIVIDUAL AWARDEE REVEALS</div><button class="gold-button" id="startFashionHouseReveal">BEGIN THE REVEAL</button></section></div>';document.getElementById('startFashionHouseReveal').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{started:true,index:0,revealed:false,complete:false});renderFashionHouseAnnouncement();});return;}
+ if(state.complete||state.index>=sequence.length){host.innerHTML='<div class="award-ceremony"><section class="ceremony-stage ceremony-finished"><span class="ceremony-crown">♛</span><h2>FASHION HOUSE AWARDEES</h2><p>All 12 Fashion Forward Awardees have been announced.</p><button class="outline-button" id="restartFashionHouseReveal">REPLAY ANNOUNCEMENT</button></section></div>';document.getElementById('restartFashionHouseReveal').addEventListener('click',()=>{if(confirm('Replay the 12 Fashion House Awardee reveals? The selected contestants and photos will remain unchanged.')){window.UMOWSeasonStore.set(stateKey,{started:true,index:0,revealed:false,complete:false});renderFashionHouseAnnouncement();}});return;}
+ const current=sequence[state.index],saved=await getFashionHousePhoto(current.house,current.person.id),blob=saved?.photo||current.person.photo;
+ const photo=blob?'<img src="'+photoURL(blob)+'" alt="'+escapeHTML(current.person.name)+'">':'<span class="special-photo-missing">PHOTO NOT AVAILABLE</span>';
+ host.innerHTML='<div class="award-ceremony fashion-house-announcement"><div class="eyebrow">SEASON '+getActiveSeason()+' • FASHION HOUSE RECOGNITION</div><div class="ceremony-progress"><span style="width:'+Math.round(state.index/sequence.length*100)+'%"></span></div><section class="ceremony-stage"><span class="ceremony-kicker">FASHION FORWARD AWARDEE '+(state.index+1)+' OF '+sequence.length+'</span><h2>'+escapeHTML(current.house)+'</h2><div class="fashion-house-reveal-photo">'+(state.revealed?photo:'<span class="ceremony-crown">♛</span><p>THE AWARDEE WILL BE REVEALED</p>')+'</div>'+(state.revealed?'<h3 class="fashion-house-reveal-name">'+escapeHTML(current.person.name)+'</h3><p>'+escapeHTML((current.person.country||'').toUpperCase())+'</p><button class="gold-button" id="nextFashionHouseReveal">'+(state.index===sequence.length-1?'FINISH ANNOUNCEMENT':'NEXT AWARDEE')+'</button>':'<button class="gold-button" id="revealFashionHouseAwardee">REVEAL AWARDEE</button>')+'</section></div>';
+ if(state.revealed){document.getElementById('nextFashionHouseReveal').addEventListener('click',()=>{const next=state.index+1;window.UMOWSeasonStore.set(stateKey,{started:true,index:next,revealed:false,complete:next>=sequence.length});renderFashionHouseAnnouncement();});}
+ else document.getElementById('revealFashionHouseAwardee').addEventListener('click',()=>{window.UMOWSeasonStore.set(stateKey,{...state,revealed:true});renderFashionHouseAnnouncement();});
+}
+
 async function renderAwardsGallery(activeTab='Minor') {
   const host=document.querySelector('.workspace-panel');
   panelTitle.textContent='AWARDS GALLERY';
-  const tabs=['Minor','Major','Special'];
+  const tabs=['Minor','Major','Special',...(getActiveSeason()>=3?['Fashion Forward Awardees']:[])];
   const tabMarkup='<div class="award-gallery-tabs" role="tablist">'+tabs.map(tab=>'<button class="award-gallery-tab '+(tab===activeTab?'active':'')+'" data-award-tab="'+tab+'" role="tab" aria-selected="'+(tab===activeTab?'true':'false')+'">'+tab+' Awards</button>').join('')+'</div>';
+  if(activeTab==='Fashion Forward Awardees'){
+    if(getActiveSeason()<3){host.innerHTML='<div class="reveal-gate"><h2>Fashion Forward Awardees</h2><p>This feature begins in Season 3.</p></div>';return;}
+    await renderFashionHouseGallery(host,tabMarkup);return;
+  }
   if(activeTab==='Minor'){
     if(!allPreliminaryComplete()){
       host.innerHTML='<div class="award-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • AWARDS ARCHIVE</div>'+tabMarkup+'<div class="reveal-gate"><h2>Preliminary Minor Awards</h2><p>Complete all 15 challenges before the preliminary awardees can be determined.</p><button class="gold-button" id="goToChallenges">OPEN PRELIMINARY CHALLENGES</button></div></div>';
@@ -1018,6 +1101,7 @@ const descriptions = {
   'Awarding Ceremony':'Prepare the opening awarding ceremony.',
   'Minor Awards Announcement':'Manage minor award announcements and recipients.',
   'Major Awards Announcement':'Manage major award announcements and recipients.',
+  'Fashion Houses Announcement':'Reveal the 12 Fashion Forward Awardees after Major Awards and before the Top 35 / 36 announcement.',
   'Top 35 / 36 Announcement':'Reveal the Top 35 qualifiers and eligible People’s Choice wildcard.',
   'People\'s Choice Announcement':'Present the People’s Choice award and wildcard result.',
   'Swimwear Introduction':'Official opening presentation for the swimwear competition.',
@@ -1291,6 +1375,7 @@ function showPage(pageName) {
     else if (pageName === 'Season\'s Archive') renderSeasonArchive();
     else if (pageName === 'Minor Awards Announcement') renderAwardCeremony('Minor');
     else if (pageName === 'Major Awards Announcement') renderAwardCeremony('Major');
+    else if (pageName === 'Fashion Houses Announcement') renderFashionHouseAnnouncement();
     else if (pageName === 'Top 35 / 36 Announcement') renderTop35Announcement();
     else if (pageName === 'Public Voting') renderPublicVoting();
     else if (pageName === 'People\'s Choice Announcement') renderPeoplesChoiceAnnouncement();
