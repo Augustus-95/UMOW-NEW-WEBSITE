@@ -152,6 +152,8 @@ async function renderSeason() {
   document.querySelectorAll('[data-season-label]').forEach(node => node.textContent = 'SEASON ' + active);
   const fashionHouseNav=document.querySelector('[data-page="Fashion Houses Announcement"]');
   if(fashionHouseNav) fashionHouseNav.hidden=active<3;
+  const bdsmNav=document.querySelector('[data-page="BDSM Competition"]');
+  if(bdsmNav) bdsmNav.hidden=active<3;
   const seasonNumber = document.getElementById('seasonNumber');
   if (seasonNumber) seasonNumber.textContent = String(active).padStart(2, '0');
   try { const contestants = await getContestants(); updateSeasonDashboard(contestants.length); } catch (error) { console.error(error); }
@@ -1367,6 +1369,7 @@ function showPage(pageName) {
     description.textContent = descriptions[pageName] || 'Manage this section of Ultimate Man of the World.';
     panelTitle.textContent = pageName + ' workspace';
     panelText.textContent = (descriptions[pageName] || 'This module is part of the new UMW foundation.') + ' Active workspace: Season ' + getActiveSeason() + '.';
+    if (pageName === 'BDSM Competition') window.renderBDSMCompetition?.();
     if (pageName === 'Preliminary Challenges') renderPreliminaryChallenges();
     else if (pageName === 'Scoreboard') renderOverallPreliminaryScoreboard();
     else if (pageName === 'Awards Gallery') renderAwardsGallery();
