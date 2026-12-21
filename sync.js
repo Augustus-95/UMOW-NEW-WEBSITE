@@ -1,12 +1,12 @@
 (() => {
   "use strict";
   const TABLE = "umw_sync_records", EVENTS = "umw_sync_events", BUCKET = "umw-media";
-  const DB_NAME = "umow_contestant_database", DB_VERSION = 5;
+  const DB_NAME = "umow_contestant_database", DB_VERSION = 6;
   const EXPECTED_EMAIL = "dechavezbryan888@gmail.com";
   const DEVICE_KEY = "umow_sync_device_id";
   const META_PREFIX = "__umow_sync_seen__";
   const CURSOR_PREFIX = "__umow_sync_event_cursor__";
-  const SYNCABLE_STORES = new Set(["contestants", "majorAwardPhotos", "swimwearPhotos"]);
+  const SYNCABLE_STORES = new Set(["contestants", "majorAwardPhotos", "swimwearPhotos", "fashionHousePhotos"]);
   let client = null, user = null, db = null, channel = null;
   let started = false, starting = false, initializationComplete = false, flushing = false, pulling = false, remoteApplying = 0;
   let statusNode = null, networkListenersAdded = false, retryHandle = null;
@@ -95,7 +95,7 @@
           const s = d.createObjectStore("swimwearPhotos", { keyPath: "id" });
           s.createIndex("season", "season", { unique: false });
         }
-        if (!d.objectStoreNames.contains("syncOutbox")) {
+        if (!d.objectStoreNames.contains("fashionHousePhotos")) {\n          const s = d.createObjectStore("fashionHousePhotos", { keyPath: "id" });\n          s.createIndex("season", "season", { unique: false });\n        }\n        if (!d.objectStoreNames.contains("syncOutbox")) {
           const s = d.createObjectStore("syncOutbox", { keyPath: "id" });
           s.createIndex("createdAt", "createdAt", { unique: false });
         }
