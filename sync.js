@@ -8,7 +8,7 @@
   const CURSOR_PREFIX = "__umow_sync_event_cursor__";
   const SYNCABLE_STORES = new Set(["contestants", "majorAwardPhotos", "swimwearPhotos"]);
   let client = null, user = null, db = null, channel = null;
-  let started = false, starting = false, flushing = false, pulling = false, remoteApplying = 0;
+  let started = false, starting = false, initializationComplete = false, flushing = false, pulling = false, remoteApplying = 0;
   let statusNode = null, networkListenersAdded = false, retryHandle = null;
   const pendingKeys = new Set();
 
@@ -528,9 +528,18 @@
           if (cursorError) throw cursorError;
           setCursor(Number(latest?.[0]?.id || 0));
         }
-        await hydrate();
-        await pullMissedEvents();
-        await flush();
+        const localContestantCount = (await tx("contestants", "readonly", store => store.count())) || 0;
+        // If this device has no contestant rows, perform the explicit missing-only
+        // snapshot recovery. It bypasses stale per-record "seen" markers, restores
+        // missing IndexedDB records, and re-applies the authoritative season pointers.
+        // Existing local records are never overwritten by this recovery path.
+        if (localContestantCount === 0) {
+          await recoverCloudSnapshotToThisDevice();
+        } else {
+          await hydrate();
+          await pullMissedEvents();
+          await flush();
+        }
       } else {
         status("Offline", "offline", "Changes remain saved locally and will sync when internet returns.");
       }
@@ -540,6 +549,8 @@
       started = !!user;
     } finally {
       starting = false;
+      initializationComplete = true;
+      window.dispatchEvent(new CustomEvent("umow-sync-initialized"));
     }
   }
   async function stop() {
@@ -554,7 +565,8 @@
   window.UMOWCloudSync = {
     start, stop, queueRecord, queueDelete, queueLocalStorage, flush, refresh: hydrate, recoverCloudSnapshotToThisDevice,
     get deviceId() { return deviceId; },
-    get status() { return statusNode?.dataset.state || "unknown"; }
+    get status() { return statusNode?.dataset.state || "unknown"; },
+    get initialized() { return initializationComplete; }
   };
   window.addEventListener("umow-auth-state", event => {
     if (event.detail?.user) start().catch(error => console.warn("UMW sync start:", error));
