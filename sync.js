@@ -550,7 +550,9 @@
     } finally {
       starting = false;
       initializationComplete = true;
-      window.dispatchEvent(new CustomEvent("umow-sync-initialized"));
+      window.dispatchEvent(new CustomEvent("umow-sync-initialized", {
+        detail: { authenticated: !!user, status: statusNode?.dataset.state || "unknown" }
+      }));
     }
   }
   async function stop() {
