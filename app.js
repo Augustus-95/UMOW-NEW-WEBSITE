@@ -1513,6 +1513,18 @@ async function waitForCloudInitialization() {
     });
   });
 }
+// Cloud authentication can finish after the first local render. Refresh the
+// season selector, dashboard counts, and current section after every completed
+// sync initialization (including the later authenticated start).
+window.addEventListener('umow-sync-initialized', async () => {
+  try {
+    await renderSeason();
+    const active = document.querySelector('.page.active');
+    if (active?.id === 'page-Contestants') await renderContestants();
+  } catch (error) {
+    console.error('UMW post-sync refresh:', error);
+  }
+});
 (async () => {
   await waitForCloudInitialization();
   await renderSeason();
