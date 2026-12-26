@@ -76,15 +76,44 @@ async function getContestants() {
   const everyRecord = (await dbRequest('readonly', store => store.getAll())) || [];
   const activeSeason = Number(getActiveSeason());
   const all = everyRecord.filter(person => Number(person.season) === activeSeason);
-  const assigned = new Set(all.map(person => person.country).filter(Boolean));
-  const available = countryPool.filter(country => !assigned.has(country)).sort(() => Math.random() - 0.5);
-  const missing = all.filter(person => !person.country);
-  for (const person of missing) {
-    const country = available.shift();
-    if (!country) break;
-    person.country = country;
-    person.updatedAt = Date.now();
-    await saveContestant(person);
+
+  // Season 3 is repaired against the owner's exact 110-country pool.
+  // Preserve every valid, unique assignment; only invalid, blank, or later
+  // duplicate assignments are replaced. Other seasons are left untouched.
+  if (activeSeason === 3) {
+    const approved = new Set(countryPool);
+    const used = new Set();
+    const needsRepair = [];
+    for (const person of all) {
+      const country = String(person.country || '').trim();
+      if (approved.has(country) && !used.has(country)) {
+        used.add(country);
+      } else {
+        needsRepair.push(person);
+      }
+    }
+    const available = countryPool.filter(country => !used.has(country)).sort(() => Math.random() - 0.5);
+    if (available.length >= needsRepair.length) {
+      for (const person of needsRepair) {
+        person.country = available.shift();
+        person.updatedAt = Date.now();
+        await saveContestant(person);
+      }
+    } else if (needsRepair.length) {
+      console.error('Season 3 country validation skipped: not enough unused approved countries to repair every invalid or duplicate assignment.');
+    }
+  } else {
+    // Retain the legacy missing-country fill behavior for other seasons.
+    const assigned = new Set(all.map(person => person.country).filter(Boolean));
+    const available = countryPool.filter(country => !assigned.has(country)).sort(() => Math.random() - 0.5);
+    const missing = all.filter(person => !person.country);
+    for (const person of missing) {
+      const country = available.shift();
+      if (!country) break;
+      person.country = country;
+      person.updatedAt = Date.now();
+      await saveContestant(person);
+    }
   }
   return all.sort((a,b) => String(a.country || '').localeCompare(String(b.country || ''), undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name));
 }
