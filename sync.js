@@ -532,12 +532,31 @@
           if (cursorError) throw cursorError;
           setCursor(Number(latest?.[0]?.id || 0));
         }
-        const localContestantCount = (await tx("contestants", "readonly", store => store.count())) || 0;
-        // If this device has no contestant rows, perform the explicit missing-only
-        // snapshot recovery. It bypasses stale per-record "seen" markers, restores
-        // missing IndexedDB records, and re-applies the authoritative season pointers.
-        // Existing local records are never overwritten by this recovery path.
-        if (localContestantCount === 0) {
+        // Read the cloud snapshot before choosing a season. Season pointers are
+        // global local-storage records (season 0), so a stale tablet pointer must
+        // never make the app open Season 1 while the cloud says Season 2.
+        const cloudRows = await remoteRows();
+        for (const row of cloudRows) {
+          if (row.namespace !== "local_storage" ||
+              !["umow_current_season", "umow_active_season"].includes(row.record_key) ||
+              typeof row.payload?.raw !== "string") continue;
+          const season = Number.parseInt(row.payload.raw, 10);
+          if (Number.isInteger(season) && season > 0) {
+            remoteApplying++;
+            try { nativeSetItem.call(localStorage, row.record_key, String(season)); }
+            finally { remoteApplying--; }
+          }
+        }
+        const activeSeason = Number.parseInt(localStorage.getItem("umow_active_season") ||
+          localStorage.getItem("umow_current_season") || "1", 10) || 1;
+        const cloudActiveCount = cloudRows.filter(row =>
+          row.namespace === "indexeddb_contestants" && Number(row.season) === activeSeason).length;
+        const localRecords = (await tx("contestants", "readonly", store => store.getAll())) || [];
+        const localActiveCount = localRecords.filter(row => Number(row.season) === activeSeason).length;
+        // Missing-only recovery is needed whenever this device has fewer records
+        // for the authoritative active season than the cloud snapshot, not merely
+        // when its entire IndexedDB database is empty. Existing records are kept.
+        if (localActiveCount < cloudActiveCount) {
           await recoverCloudSnapshotToThisDevice();
         } else {
           await hydrate();
