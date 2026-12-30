@@ -1247,9 +1247,14 @@ async function renderFinalistsGallery(){
  const formalIds=window.UMOWSeasonStore.get('formal_finalist_ids',[]),formalScores=window.UMOWSeasonStore.get('formal_final_scores',{});
  const formal=formalIds.map(id=>formalScores[id]).filter(x=>x&&Number.isFinite(Number(x.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
  if(formal?.contestantId)special.push({id:formal.contestantId,title:'Formal Excellence'});
+ const season=Number(getActiveSeason());
+ const announcedIds=Array.isArray(progress.orderIds)&&progress.orderIds.length===finalistCount?progress.orderIds:null;
+ const rankedRows=announcedIds?announcedIds.map(id=>rows.find(r=>r.id===id)).filter(Boolean):rows;
+ const galleryRanks=season>=3?Array.from({length:9},(_,i)=>i+2):[2,3,4,5,6,7];
  const cards=[];
- for(let rank=2;rank<=7;rank++){
-  const row=rows[rank-1],person=row.person;
+ for(const rank of galleryRanks){
+  const row=rankedRows[rank-1];if(!row)continue;
+  const person=row.person;
   const [archive,swimPhoto,formalPhoto,archiveFormal]=await Promise.all([
    getFinalistArchivePortrait(person.id),getSwimwearPhoto(person.id),getFormalPhoto(person.id),
    swimwearDBRequest('readonly',store=>store.get(getActiveSeason()+'|archive-formal|'+person.id))
@@ -1260,9 +1265,10 @@ async function renderFinalistsGallery(){
   const awardTitles=[...new Set([...minorTitles,...majorTitles,...specialTitles])];
   cards.push({rank,row,person,original:person.photo?photoURL(person.photo):'',swim:swimPhoto?.dataUrl||'',formal:archiveFormal?.dataUrl||formalPhoto?.dataUrl||'',awardTitles});
  }
- const frame=(src,label,id)=>'<div class="finalist-archive-photo-card '+(id>=2&&id<=5?'silver-crown-frame':'silver-plain-frame')+'">'+(id>=2&&id<=5?'<div class="silver-crown">♛</div>':'')+'<div class="finalist-archive-image">'+(src?'<img src="'+src+'" alt="'+escapeHTML(label)+'">':'<span>PHOTO NOT YET ADDED</span>')+'</div>'+'<strong>'+label+'</strong></div>';
- const titleFor=rank=>({2:'MR. INTERNATIONAL',3:'MR. SUPRANATIONAL',4:'MR. GRAND INTERNATIONAL',5:'MR. MANHUNT INTERNATIONAL',6:'1ST RUNNER-UP',7:'2ND RUNNER-UP'})[rank]||rank+'TH PLACE';
- host.innerHTML='<div class="finalists-archive"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL GRAND FINALS ARCHIVE</div><h2>FINALISTS GALLERY</h2><p class="score-instructions">Six official titleholders and runners-up from the Grand Finals. The Ultimate Man of the World champion is celebrated separately in the King’s Gallery.</p><div class="finalists-archive-grid">'+cards.map(c=>'<article class="finalist-archive-card"><header class="finalist-archive-banner"><span>'+titleFor(c.rank)+'</span><h3>'+escapeHTML(c.person.name)+'</h3><small>'+escapeHTML((c.person.country||'').toUpperCase())+'</small></header><div class="finalist-archive-photos">'+frame(c.original,'ORIGINAL PORTRAIT',c.rank)+frame(c.formal,'FORMAL WEAR',c.rank)+frame(c.swim,'SWIMWEAR',c.rank)+'</div>'+(c.awardTitles.length?'<div class="finalist-awards-strip"><strong>AWARDS &amp; ACHIEVEMENTS</strong><div class="finalist-award-chips">'+c.awardTitles.map(t=>'<span>'+escapeHTML(t)+'</span>').join('')+'</div></div>':'')+'</article>').join('')+'</div></div>';
+ const frame=(src,label,id)=>{const crowned=season>=3?id>=2&&id<=8:id>=2&&id<=5;return '<div class="finalist-archive-photo-card '+(crowned?'silver-crown-frame':'silver-plain-frame')+'">'+(crowned?'<div class="silver-crown">♛</div>':'')+'<div class="finalist-archive-image">'+(src?'<img src="'+src+'" alt="'+escapeHTML(label)+'">':'<span>PHOTO NOT YET ADDED</span>')+'</div>'+'<strong>'+label+'</strong></div>';};
+ const titleFor=rank=>grandFinalistTitles(season).find(t=>t.rank===rank)?.title||rank+'TH PLACE';
+ const galleryDescription=season>=3?'Seven additional crowned titleholders and two runners-up from the Grand Finals. The champion is celebrated separately in the King’s Gallery.':'Six official titleholders and runners-up from the Grand Finals. The Ultimate Man of the World champion is celebrated separately in the King’s Gallery.';
+ host.innerHTML='<div class="finalists-archive"><div class="eyebrow">SEASON '+getActiveSeason()+' • OFFICIAL GRAND FINALS ARCHIVE</div><h2>FINALISTS GALLERY</h2><p class="score-instructions">'+galleryDescription+'</p><div class="finalists-archive-grid">'+cards.map(c=>'<article class="finalist-archive-card"><header class="finalist-archive-banner"><span>'+titleFor(c.rank)+'</span><h3>'+escapeHTML(c.person.name)+'</h3><small>'+escapeHTML((c.person.country||'').toUpperCase())+'</small></header><div class="finalist-archive-photos">'+frame(c.original,'ORIGINAL PORTRAIT',c.rank)+frame(c.formal,'FORMAL WEAR',c.rank)+frame(c.swim,'SWIMWEAR',c.rank)+'</div>'+(c.awardTitles.length?'<div class="finalist-awards-strip"><strong>AWARDS &amp; ACHIEVEMENTS</strong><div class="finalist-award-chips">'+c.awardTitles.map(t=>'<span>'+escapeHTML(t)+'</span>').join('')+'</div></div>':'')+'</article>').join('')+'</div></div>';
  host.querySelectorAll('.finalist-archive-image img').forEach(img=>img.addEventListener('click',()=>{
   let lightbox=document.getElementById('finalistArchiveLightbox');
   if(!lightbox){
