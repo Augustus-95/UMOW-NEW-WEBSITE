@@ -1248,7 +1248,9 @@ async function renderFinalistsGallery(){
  const formal=formalIds.map(id=>formalScores[id]).filter(x=>x&&Number.isFinite(Number(x.average))).sort((a,b)=>Number(b.average)-Number(a.average))[0];
  if(formal?.contestantId)special.push({id:formal.contestantId,title:'Formal Excellence'});
  const season=Number(getActiveSeason());
- const announcedIds=Array.isArray(progress.orderIds)&&progress.orderIds.length===finalistCount?progress.orderIds:null;
+ // Placement Results stores orderIds in reveal order (lowest placement first, champion last).
+ // Reverse that sequence so gallery ranks run from champion (1st) to the final runner-up.
+ const announcedIds=Array.isArray(progress.orderIds)&&progress.orderIds.length===finalistCount?progress.orderIds.slice().reverse():null;
  const rankedRows=announcedIds?announcedIds.map(id=>rows.find(r=>r.id===id)).filter(Boolean):rows;
  const galleryRanks=season>=3?Array.from({length:9},(_,i)=>i+2):[2,3,4,5,6,7];
  const cards=[];
