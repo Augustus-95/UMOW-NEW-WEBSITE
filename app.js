@@ -878,8 +878,8 @@ async function renderPlacementResults(){
  const host=document.querySelector('.workspace-panel'),finalistCount=grandFinalistCount();panelTitle.textContent='FINAL PLACEMENT ANNOUNCEMENT';
  const award=window.UMOWSeasonStore.get('director_choice_award_progress',{});
  let rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
- const stateKey='final_placement_announcement_progress';
- const archivedPlacement=window.UMOWSeasonStore.get(stateKey,{});
+ const archivedPlacementKey='final_placement_announcement_progress';
+ const archivedPlacement=window.UMOWSeasonStore.get(archivedPlacementKey,{});
  // Season 2 has a completed, saved seven-person placement reveal, plus all seven Q&A
  // and fifteen Formal scores. Its cloud snapshot contains only one Swimwear score row,
  // so restore the already-announced order rather than inventing or recalculating scores.
