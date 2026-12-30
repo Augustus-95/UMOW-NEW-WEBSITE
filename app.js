@@ -697,7 +697,11 @@ function setFormalState(state){window.UMOWSeasonStore.set('formal_competition_st
 function formalJudgeScore(id,index){return scoreFor(getActiveSeason(),id,21,index);}
 async function getFormalFinalists(){
  const scores=window.UMOWSeasonStore.get('swimwear_final_scores',{});
- return Object.values(scores).filter(row=>row&&Array.isArray(row.allScores)&&row.allScores.length===16).sort((a,b)=>b.average-a.average||a.name.localeCompare(b.name)).slice(0,15).map(row=>({id:row.contestantId,name:row.name,country:row.country}));
+ const values=row=>Array.isArray(row?.allScores)&&row.allScores.length===16?row.allScores:
+  (Array.isArray(row?.judgeScores)&&row.judgeScores.length===15&&Number.isFinite(Number(row?.directorScore))?[...row.judgeScores,Number(row.directorScore)]:[]);
+ return Object.values(scores).filter(row=>row&&row.contestantId&&values(row).length===16&&values(row).every(v=>Number.isFinite(Number(v))))
+  .sort((a,b)=>Number(b.average||values(b).reduce((s,v)=>s+Number(v),0)/16)-Number(a.average||values(a).reduce((s,v)=>s+Number(v),0)/16)||String(a.name||'').localeCompare(String(b.name||'')))
+  .slice(0,15).map(row=>({id:row.contestantId,name:row.name,country:row.country}));
 }
 async function renderFormalWearStudio(){
  const host=document.querySelector('.workspace-panel');panelTitle.textContent='FORMAL WEAR COMPETITION STUDIO';
@@ -830,8 +834,12 @@ function getGrandFinalists(){
  return peoplePromise.then(people=>{
   const byId=new Map(people.map(p=>[p.id,p]));
   return ids.map(id=>{const person=byId.get(id),sw=swim[id],fw=formal[id],qa=qna[id];if(!person||!sw||!fw||!qa)return null;
-   const swDirector=Number(sw.directorScore),fwDirector=Number(fw.directorScore),qaDirector=Number(qa.directorScore);
-   const swAvg=Number(sw.average),fwAvg=Number(fw.average),qaAvg=Number(qa.average);
+   const directorOf=row=>Number.isFinite(Number(row?.directorScore))?Number(row.directorScore):
+    (Array.isArray(row?.allScores)&&row.allScores.length===16?Number(row.allScores[15]):NaN);
+   const averageOf=row=>Number.isFinite(Number(row?.average))?Number(row.average):
+    (Array.isArray(row?.allScores)&&row.allScores.length===16?row.allScores.reduce((s,v)=>s+Number(v),0)/16:NaN);
+   const swDirector=directorOf(sw),fwDirector=directorOf(fw),qaDirector=directorOf(qa);
+   const swAvg=averageOf(sw),fwAvg=averageOf(fw),qaAvg=averageOf(qa);
    if([swDirector,fwDirector,qaDirector,swAvg,fwAvg,qaAvg].some(v=>!Number.isFinite(v)))return null;
    return {id,person,sw,fw,qa,swDirector,fwDirector,qaDirector,swAvg,fwAvg,qaAvg,directorAverage:(swDirector+fwDirector+qaDirector)/3,finalScore:swAvg*.30+fwAvg*.30+qaAvg*.40};
   }).filter(Boolean);
@@ -861,7 +869,9 @@ async function renderPlacementResults(){
  const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
  if(!award.complete){host.innerHTML='<div class="reveal-gate"><h2>Final Placement Announcement</h2><p>Present the Director&#39;s Choice Award before revealing the final placements.</p><button class="gold-button" id="openDirectorChoiceFirst">OPEN DIRECTOR&#39;S CHOICE AWARD</button></div>';document.getElementById('openDirectorChoiceFirst').addEventListener('click',()=>showPage("Director's Choice Award"));return;}
  const qaState=window.UMOWSeasonStore.get('qna_competition_state',{});
- if(!qaState.completed||rows.length!==finalistCount){host.innerHTML='<div class="reveal-gate"><h2>Final results are not ready</h2><p>All '+finalistCount+' Q&amp;A scores and all three stage averages are required before placements can be announced.</p><button class="gold-button" id="openQnaFinalScores">OPEN Q&amp;A</button></div>';document.getElementById('openQnaFinalScores').addEventListener('click',()=>showPage('Q and A'));return;}
+ const qaRecords=window.UMOWSeasonStore.get('qna_final_scores',{});
+ const validQaCount=window.UMOWSeasonStore.get('formal_finalist_ids',[]).filter(id=>qaRecords[id]&&Number.isFinite(Number(qaRecords[id].average))&&Number.isFinite(Number(qaRecords[id].directorScore))).length;
+ if((!qaState.completed&&validQaCount!==finalistCount)||rows.length!==finalistCount){host.innerHTML='<div class="reveal-gate"><h2>Final results are not ready</h2><p>All '+finalistCount+' Q&amp;A scores and all three stage averages are required before placements can be announced. Verified Q&amp;A scores: '+validQaCount+' / '+finalistCount+'.</p><button class="gold-button" id="openQnaFinalScores">OPEN Q&amp;A</button></div>';document.getElementById('openQnaFinalScores').addEventListener('click',()=>showPage('Q and A'));return;}
  const titles=grandFinalistTitles(),stateKey='final_placement_announcement_progress';
  let state=window.UMOWSeasonStore.get(stateKey,{started:false,index:0,revealed:false,complete:false});
  const order=titles.map(t=>rows[t.rank-1].id),photoFor=async id=>{const p=await getFormalPhoto(id);return p?.dataUrl||'';};
