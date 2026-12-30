@@ -1345,8 +1345,21 @@ async function renderHallOfFame(){
   for(let season=1;season<=current;season++){
    localStorage.setItem(ACTIVE_SEASON_KEY,String(season));
    const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
-   if(!rows.length)continue;
-   const champion=rows[0].person,key=season+'|king-gallery-hero|'+champion.id;
+   let champion=rows[0]?.person||null;
+   // Legacy seasons may predate the current Director-score schema, so the strict
+   // getGrandFinalists() validator can return no rows even though placements were saved.
+   // In that case, recover the champion from the completed placement reveal sequence.
+   if(!champion){
+    const placement=window.UMOWSeasonStore.get('final_placement_announcement_progress',{});
+    const placementIds=Array.isArray(placement.orderIds)?placement.orderIds:[];
+    if(placement.complete&&placementIds.length){
+     const people=await getContestants();
+     const championId=placementIds[placementIds.length-1];
+     champion=people.find(person=>person.id===championId)||null;
+    }
+   }
+   if(!champion)continue;
+   const key=season+'|king-gallery-hero|'+champion.id;
    const [saved,crownPhoto,formal]=await Promise.all([
     swimwearDBRequest('readonly',store=>store.get(key)),
     swimwearDBRequest('readonly',store=>store.get(season+'|crown-kings-photo|'+champion.id)),
