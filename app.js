@@ -839,6 +839,24 @@ function grandFinalistTitles(season=getActiveSeason()){
  ];
 }
 
+
+async function getSeason2ArchivedFinalists(){
+ if(Number(getActiveSeason())!==2)return [];
+ const progress=window.UMOWSeasonStore.get('final_placement_announcement_progress',{});
+ const ids=Array.isArray(progress.orderIds)?progress.orderIds:[];
+ if(!progress.complete||ids.length!==grandFinalistCount())return [];
+ const people=await getContestants(),byId=new Map(people.map(person=>[person.id,person]));
+ const formal=window.UMOWSeasonStore.get('formal_final_scores',{}),qna=window.UMOWSeasonStore.get('qna_final_scores',{}),swim=window.UMOWSeasonStore.get('swimwear_final_scores',{});
+ return ids.map(id=>{
+  const person=byId.get(id);if(!person)return null;
+  const sw=swim[id],fw=formal[id],qa=qna[id];
+  const avg=row=>Number.isFinite(Number(row?.average))?Number(row.average):
+   (Array.isArray(row?.allScores)&&row.allScores.length===16?row.allScores.reduce((sum,v)=>sum+Number(v),0)/16:NaN);
+  const swAvg=avg(sw),fwAvg=avg(fw),qaAvg=avg(qa);
+  return {id,person,sw,fw,qa,swAvg,fwAvg,qaAvg,finalScore:NaN,archivedPlacement:true};
+ }).filter(Boolean);
+}
+
 function getGrandFinalists(){
  const ids=window.UMOWSeasonStore.get('formal_finalist_ids',[]),formal=window.UMOWSeasonStore.get('formal_final_scores',{}),qna=window.UMOWSeasonStore.get('qna_final_scores',{}),swim=window.UMOWSeasonStore.get('swimwear_final_scores',{});
  const peoplePromise=getContestants();
@@ -883,14 +901,9 @@ async function renderPlacementResults(){
  // Season 2 has a completed, saved seven-person placement reveal, plus all seven Q&A
  // and fifteen Formal scores. Its cloud snapshot contains only one Swimwear score row,
  // so restore the already-announced order rather than inventing or recalculating scores.
- if(Number(getActiveSeason())===2&&rows.length!==finalistCount&&archivedPlacement.complete&&Array.isArray(archivedPlacement.orderIds)&&archivedPlacement.orderIds.length===finalistCount){
-  const people=await getContestants(),byId=new Map(people.map(person=>[person.id,person]));
-  const formal=window.UMOWSeasonStore.get('formal_final_scores',{}),qna=window.UMOWSeasonStore.get('qna_final_scores',{});
-  rows=archivedPlacement.orderIds.slice().reverse().map(id=>{
-   const person=byId.get(id);if(!person)return null;
-   const fw=formal[id],qa=qna[id];
-   return {id,person,swAvg:null,fwAvg:Number(fw?.average),qaAvg:Number(qa?.average),finalScore:null};
-  }).filter(Boolean);
+ if(Number(getActiveSeason())===2&&rows.length!==finalistCount){
+  const archivedRows=await getSeason2ArchivedFinalists();
+  if(archivedRows.length===finalistCount)rows=archivedRows;
  }
  if(!award.complete){host.innerHTML='<div class="reveal-gate"><h2>Final Placement Announcement</h2><p>Present the Director&#39;s Choice Award before revealing the final placements.</p><button class="gold-button" id="openDirectorChoiceFirst">OPEN DIRECTOR&#39;S CHOICE AWARD</button></div>';document.getElementById('openDirectorChoiceFirst').addEventListener('click',()=>showPage("Director's Choice Award"));return;}
  const qaState=window.UMOWSeasonStore.get('qna_competition_state',{});
@@ -919,8 +932,11 @@ async function renderPlacementResults(){
 }
 async function renderFinalsScoreboard(){
  const host=document.querySelector('.workspace-panel');panelTitle.textContent='FINALS SCOREBOARD';
- const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
- host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">GRAND FINALS • OFFICIAL WEIGHTED RESULTS</div><h2>Finals Scoreboard</h2><p class="score-instructions">Final score = Swimwear 30% + Formal Wear 30% + Q&amp;A 40%. Each stage average includes 15 simulated judges and the Director as Judge 16.</p><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>SWIMWEAR 30%</th><th>FORMAL 30%</th><th>Q&amp;A 40%</th><th>FINAL SCORE</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(r.person.name)+'</td><td>'+escapeHTML((r.person.country||'').toUpperCase())+'</td><td>'+r.swAvg.toFixed(2)+'</td><td>'+r.fwAvg.toFixed(2)+'</td><td>'+r.qaAvg.toFixed(2)+'</td><td><strong>'+r.finalScore.toFixed(2)+'</strong></td></tr>').join('')+'</tbody></table></div></div>';
+ let rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
+ if(Number(getActiveSeason())===2&&rows.length!==grandFinalistCount())rows=await getSeason2ArchivedFinalists();
+ const archived=rows.length===grandFinalistCount()&&rows.some(r=>r.archivedPlacement);
+ const fmt=value=>Number.isFinite(value)?value.toFixed(2):'—';
+ host.innerHTML='<div class="challenge-scoreboard"><div class="eyebrow">GRAND FINALS • '+(archived?'OFFICIAL ARCHIVED PLACEMENTS':'OFFICIAL WEIGHTED RESULTS')+'</div><h2>Finals Scoreboard</h2><p class="score-instructions">'+(archived?'Official Season 2 placement order is restored from the saved final announcement. Missing Swimwear averages are shown as —; no scores have been invented.':'Final score = Swimwear 30% + Formal Wear 30% + Q&amp;A 40%. Each stage average includes 15 simulated judges and the Director as Judge 16.')+'</p><div class="score-table-wrap"><table class="score-table"><thead><tr><th>RANK</th><th>CONTESTANT</th><th>COUNTRY</th><th>SWIMWEAR 30%</th><th>FORMAL 30%</th><th>Q&amp;A 40%</th><th>FINAL SCORE</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(r.person.name)+'</td><td>'+escapeHTML((r.person.country||'').toUpperCase())+'</td><td>'+fmt(r.swAvg)+'</td><td>'+fmt(r.fwAvg)+'</td><td>'+fmt(r.qaAvg)+'</td><td><strong>'+(Number.isFinite(r.finalScore)?r.finalScore.toFixed(2):'ARCHIVED PLACEMENT')+'</strong></td></tr>').join('')+'</tbody></table></div></div>';
 }
 function renderFormalWearScoreboard(){
  const host=document.querySelector('.workspace-panel');panelTitle.textContent='FORMAL WEAR SCOREBOARD';
@@ -1270,7 +1286,8 @@ async function saveFinalistArchivePortrait(id,dataUrl){return swimwearDBRequest(
 async function renderFinalistsGallery(){
  const host=document.querySelector('.workspace-panel'),finalistCount=grandFinalistCount();panelTitle.textContent='FINALISTS GALLERY';
  const progress=window.UMOWSeasonStore.get('final_placement_announcement_progress',{});
- const rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
+ let rows=(await getGrandFinalists()).sort((a,b)=>b.finalScore-a.finalScore||b.qaAvg-a.qaAvg||b.fwAvg-a.fwAvg||b.swAvg-a.swAvg);
+ if(Number(getActiveSeason())===2&&rows.length!==finalistCount)rows=await getSeason2ArchivedFinalists();
  if(rows.length!==finalistCount||!progress.complete){host.innerHTML='<div class="reveal-gate"><h2>Finalists Gallery</h2><p>Complete the final placement announcement first. This archive presents the runner-up placements; the champion has a separate gallery.</p><button class="gold-button" id="openPlacementsForGallery">OPEN PLACEMENT RESULTS</button></div>';document.getElementById('openPlacementsForGallery').addEventListener('click',()=>showPage('Placement Results'));return;}
  const people=await getContestants(),byId=new Map(people.map(p=>[p.id,p]));
  const awardsMinor=allPreliminaryComplete()?calculateMinorAwards(people):[];
