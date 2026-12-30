@@ -547,6 +547,23 @@
             finally { remoteApplying--; }
           }
         }
+        // Recover the global season pointer from the season-scoped cloud records.
+        // The Season 3 contestant archive is authoritative evidence that Season 3
+        // exists even if an older device/cloud pointer still says Season 2.
+        const highestCloudSeason = cloudRows.reduce((highest, row) =>
+          row.namespace === "indexeddb_contestants" ? Math.max(highest, Number(row.season) || 0) : highest, 0);
+        const storedCurrentSeason = Number.parseInt(localStorage.getItem("umow_current_season") || "1", 10) || 1;
+        if (highestCloudSeason > storedCurrentSeason) {
+          remoteApplying++;
+          try {
+            nativeSetItem.call(localStorage, "umow_current_season", String(highestCloudSeason));
+            nativeSetItem.call(localStorage, "umow_active_season", String(highestCloudSeason));
+          } finally { remoteApplying--; }
+          // Queue the corrected global pointers so other devices receive the same
+          // authoritative season list on their next sync.
+          await queueLocalStorage("umow_current_season", String(highestCloudSeason));
+          await queueLocalStorage("umow_active_season", String(highestCloudSeason));
+        }
         const activeSeason = Number.parseInt(localStorage.getItem("umow_active_season") ||
           localStorage.getItem("umow_current_season") || "1", 10) || 1;
         const cloudActiveCount = cloudRows.filter(row =>
