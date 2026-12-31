@@ -218,9 +218,9 @@ h1,h2,.welcome-row h2,.section-heading h2,.page-heading h1,.workspace-panel h2,.
 .award-recipient-copy small,.major-award-copy small{font:600 9px Montserrat,sans-serif;color:#aab6c4;letter-spacing:.6px}
 .major-award-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
 .major-award-photo{width:100%;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;overflow:hidden;border-bottom:3px solid #c6a35d;background:radial-gradient(circle at 50% 30%,#193451,#071426 70%);color:var(--gold);font:600 10px Montserrat,sans-serif;letter-spacing:1.5px}
-.major-photo-upload{display:inline-flex;align-items:center;justify-content:center;margin-top:6px;padding:10px 12px;border:1px solid var(--gold);border-radius:5px;color:var(--gold2);font:700 9px Montserrat,sans-serif;letter-spacing:.8px;cursor:pointer}
-.major-photo-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.major-photo-upload:hover{background:rgba(214,182,109,.12)}
+.major-photo-upload{position:relative;display:inline-flex;align-items:center;justify-content:center;margin-top:6px;padding:10px 12px;border:1px solid var(--gold);border-radius:5px;color:var(--gold2);font:700 9px Montserrat,sans-serif;letter-spacing:.8px;cursor:pointer;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.major-photo-upload input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;pointer-events:auto;z-index:2}
+.major-photo-upload:hover,.major-photo-upload:focus-within{background:rgba(214,182,109,.12)}
 .reveal-gate .outline-button{margin:10px 5px 0}
 @media(max-width:1100px){.minor-award-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.major-award-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.minor-award-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.major-award-grid{grid-template-columns:1fr}.award-recipient-copy,.major-award-copy{padding:11px}.award-recipient-copy h3,.major-award-copy h3{font-size:19px}}
