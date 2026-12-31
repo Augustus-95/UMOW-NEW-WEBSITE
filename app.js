@@ -429,15 +429,25 @@ async function renderFashionHouseGallery(host,tabMarkup){
    if(!isRevealed)return '<article class="fashion-house-card fashion-house-sealed"><div class="fashion-house-photo"><span class="fashion-house-photo-placeholder">♛<br>AWARDEE SEALED</span></div><div class="fashion-house-identity"><strong>AWARDEE IDENTITY HIDDEN</strong><small>REVEALED DURING ANNOUNCEMENT</small></div></article>';
    const saved=await getFashionHousePhoto(group.house,entry.contestantId),blob=saved?.photo||person.photo;
    const photo=blob?'<img src="'+photoURL(blob)+'" alt="'+escapeHTML(person.name)+'">':'<span class="special-photo-missing">PHOTO NOT AVAILABLE</span>';
-   return '<article class="fashion-house-card fashion-house-revealed"><div class="fashion-house-photo">'+photo+'</div><div class="fashion-house-identity"><strong>'+escapeHTML(person.name)+'</strong><small>'+escapeHTML((person.country||'').toUpperCase())+'</small><label class="major-photo-upload">UPLOAD / CHANGE PHOTO<input type="file" accept="image/*" data-fashion-house-photo="'+escapeHTML(group.house)+'" data-contestant-id="'+escapeHTML(entry.contestantId)+'"></label></div></article>';
+   return '<article class="fashion-house-card fashion-house-revealed"><button type="button" class="fashion-house-photo fashion-house-photo-view" data-fashion-photo-view aria-label="View full photo of '+escapeHTML(person.name)+'">'+photo+'</button><div class="fashion-house-identity"><strong>'+escapeHTML(person.name)+'</strong><small>'+escapeHTML((person.country||'').toUpperCase())+'</small><label class="major-photo-upload">UPLOAD / CHANGE PHOTO<input type="file" accept="image/*" data-fashion-house-photo="'+escapeHTML(group.house)+'" data-contestant-id="'+escapeHTML(entry.contestantId)+'"></label></div></article>';
   }));
   const revealedInGroup=group.entries.filter(entry=>revealedIds.has(entry.contestantId)).length;
   return '<section class="fashion-house-group"><header class="fashion-house-banner"><span>2 SELECTED REPRESENTATIVES • '+revealedInGroup+' REVEALED</span><h3>'+escapeHTML(group.house)+'</h3></header><div class="fashion-house-pair">'+cards.join('')+'</div></section>';
  }));
  const heading=revealedCount===sequence.length?'REVEALED':revealedCount?'PARTIALLY REVEALED':'SEALED';
  const description=revealedCount===sequence.length?'All 12 Fashion Forward Awardees have been announced. Their names and portraits are now permanently displayed in this gallery.':revealedCount?'Revealed awardees appear here automatically as the Fashion Houses Announcement progresses. The remaining identities stay concealed until their individual reveal.':'The 12 awardees have been selected and locked. Their names and portraits stay concealed until each is individually revealed in the Fashion Houses Announcement, beginning with CHANEL.';
- host.innerHTML='<div class="award-gallery fashion-house-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • FASHION HOUSE RECOGNITION</div>'+tabMarkup+'<h2>Fashion Forward Awardees — '+heading+'</h2><p class="score-instructions">'+description+'</p><div class="fashion-house-groups">'+groupMarkup.join('')+'</div><div class="reveal-gate"><p class="ceremony-count">'+revealedCount+' OF 12 AWARDEES REVEALED • 6 FASHION HOUSES</p><button class="gold-button" id="openFashionHouseReveal">'+(revealedCount===sequence.length?'VIEW ANNOUNCEMENT':'CONTINUE FASHION HOUSES ANNOUNCEMENT')+'</button></div></div>';
+ host.innerHTML='<div class="award-gallery fashion-house-gallery"><div class="eyebrow">SEASON '+getActiveSeason()+' • FASHION HOUSE RECOGNITION</div>'+tabMarkup+'<h2>Fashion Forward Awardees — '+heading+'</h2><p class="score-instructions">'+description+'</p><div class="fashion-house-groups">'+groupMarkup.join('')+'</div><div class="reveal-gate"><p class="ceremony-count">'+revealedCount+' OF 12 AWARDEES REVEALED • 6 FASHION HOUSES</p><button class="gold-button" id="openFashionHouseReveal">'+(revealedCount===sequence.length?'VIEW ANNOUNCEMENT':'CONTINUE FASHION HOUSES ANNOUNCEMENT')+'</button></div><div class="fashion-house-lightbox" id="fashionHouseLightbox" hidden><button type="button" id="closeFashionHouseLightbox">CLOSE ✕</button><img id="fashionHousePhotoLarge" alt="Full-size Fashion Forward awardee portrait"><p id="fashionHousePhotoCaption"></p></div></div>';
  bindAwardTabs();
+ const fashionLightbox=document.getElementById('fashionHouseLightbox');
+ const closeFashionLightbox=()=>{fashionLightbox.hidden=true;document.getElementById('fashionHousePhotoLarge').src='';};
+ document.getElementById('closeFashionHouseLightbox').addEventListener('click',closeFashionLightbox);
+ host.querySelectorAll('[data-fashion-photo-view]').forEach(button=>button.addEventListener('click',()=>{
+  const image=button.querySelector('img');if(!image)return;
+  const card=button.closest('.fashion-house-card'),name=card?.querySelector('.fashion-house-identity strong')?.textContent||'Fashion Forward Awardee',country=card?.querySelector('.fashion-house-identity small')?.textContent||'';
+  document.getElementById('fashionHousePhotoLarge').src=image.src;
+  document.getElementById('fashionHousePhotoCaption').textContent=name+(country?' • '+country:'');
+  fashionLightbox.hidden=false;
+ }));
  host.querySelectorAll('input[data-fashion-house-photo]').forEach(input=>{
   input.addEventListener('change',async event=>{
    const file=event.target.files?.[0];if(!file)return;
