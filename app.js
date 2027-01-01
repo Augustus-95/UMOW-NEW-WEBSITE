@@ -354,7 +354,7 @@ async function generateMajorAwards(){
   const congenialityWinner=pick(congeniality);
   entries.push({key:'major-21',title:'Mr. Congeniality',contestantId:congenialityWinner.id});
   if(hasFiveAdditionalAwards) entries.push(...scoreSeason2MajorAwards(people,season));
-  window.UMOWSeasonStore.set('major_award_results',{entries,votes:ballots,tally,generatedAt:Date.now(),season2Awards:isSeason2?{eligibleCount:people.length,judgeCount:15,scoring:'15 simulated judges; each award uses its own weighted criteria; scores are independent of all competition qualification and final results.'}:null});
+  window.UMOWSeasonStore.set('major_award_results',{entries,votes:ballots,tally,generatedAt:Date.now(),season2Awards:hasFiveAdditionalAwards?{eligibleCount:people.length,judgeCount:15,scoring:'15 simulated judges; each award uses its own weighted criteria; scores are independent of all competition qualification and final results.'}:null});
   window.UMOWSeasonStore.set('major_awards_revealed',false);
   window.UMOWSeasonStore.set(ceremonyStateKey('Major'),{started:false,index:0,revealed:false,complete:false});
   renderAwardsGallery('Major');
